@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Califonix PDI Analyzer & Report Generator</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --purple: #7c3aed;
+      --border: #dbe2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    header p { margin: 4px 0 0; font-size: 12px; color: #cbd5e1; }
+    .save-pill {
+      font-size: 11px;
+      background: rgba(22, 163, 74, 0.25);
+      border: 1px solid rgba(74, 222, 128, 0.5);
+      color: #bbf7d0;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .container { max-width: 1600px; margin: 18px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .upload-grid { grid-template-columns: 1fr; } }
+    .drop-zone {
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--primary); background: #eff6ff; }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-dark { background: #334155; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px; }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .kpi .value { font-size: 20px; font-weight: 700; margin-top: 3px; }
+    .tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--border); margin-bottom: 14px; flex-wrap: wrap; }
+    .tab {
+      padding: 10px 15px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      color: var(--muted);
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .table-wrap { overflow-x: auto; max-height: 620px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--border); border-right: 1px solid #eef2f7; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; position: sticky; top: 0; z-index: 2; font-weight: 700; white-space: nowrap; }
+    tr:hover td { background: #f8fafc; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .badge-pass { background: #dcfce7; color: #166534; }
+    .badge-reject { background: #fee2e2; color: #991b1b; }
+    .badge-saved { background: #dbeafe; color: #1e40af; }
+    .cat-Functional { background: #fee2e2; color: #991b1b; }
+    .cat-Aesthetic { background: #fef3c7; color: #92400e; }
+    .cat-Packing { background: #e0e7ff; color: #3730a3; }
+    input[type="text"], input[type="date"], input[type="number"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 12px;
+      background: #fff;
+    }
+    textarea { min-height: 44px; resize: vertical; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar-left, .toolbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .img-preview-box { display: grid; grid-template-columns: 340px 1fr; gap: 14px; margin-top: 12px; }
+    @media (max-width: 950px) { .img-preview-box { grid-template-columns: 1fr; } }
+    .img-preview-box img { width: 100%; border: 1px solid var(--border); border-radius: 8px; max-height: 360px; object-fit: contain; background: #0f172a; }
+    .status-msg { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .pill { background: #e2e8f0; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 1100px) { .report-grid { grid-template-columns: 1fr; } }
+    .report-section { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #fff; }
+    .report-section h3 { margin: 0 0 10px; font-size: 14px; color: #0f172a; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .total-row td { font-weight: 700; background: #eff6ff !important; }
+    .readonly-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; padding: 5px 7px; font-size: 12px; white-space: pre-wrap; }
+    .verify-bar {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .modal {
+      background: #fff; border-radius: 10px; padding: 20px; max-width: 520px; width: 100%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>
+      Califonix PDI Analyzer & Report Generator
+      <span class="save-pill" id="persistPill">🟢 Auto-Save Ready</span>
+    </h1>
+    <p>Auto-Mail Feed + Manual Excel / .eml / Screenshot • Verified Date Guard • Warranty Excluded</p>
+  </div>
+  <div style="display:flex; gap:7px; flex-wrap:wrap;">
+    <button class="btn btn-primary" onclick="pullAutoMailFeed(true)">🔄 Sync Mail Feed</button>
+    <button class="btn btn-success" onclick="exportTwoDumps()">⬇ Export 2 Dumps (.xlsx)</button>
+    <button class="btn btn-purple" onclick="exportFormattedReport()">📊 Export Analysis Report (.xlsx)</button>
+    <button class="btn btn-dark" onclick="exportFullWorkspaceBackup()">💾 Backup JSON</button>
+    <button class="btn btn-outline" onclick="document.getElementById('restoreInput').click()">📂 Restore JSON</button>
+    <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreWorkspaceBackup(this.files[0])" />
+    <button class="btn btn-outline" onclick="openSyncModal()">☁ GitHub Sync</button>
+    <button class="btn btn-danger" onclick="clearCurrentData()">🗑 Clear Current Upload</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Mail Verification & Cutoff Guard Bar -->
+  <div class="verify-bar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <strong>🔒 Auto-Mail Verification Lock:</strong>
+      <span>Skip auto-mail data on or before:</span>
+      <input type="date" id="verifiedUntilInput" value="2026-12-10" onchange="updateVerifiedUntil(this.value)" style="width:145px;" />
+      <span class="pill" id="uploadedDatesPill">Verified Dates: 0</span>
+    </div>
+    <div id="autoFeedStatus" class="status-msg" style="margin:0;">Checking auto-mail feed...</div>
+  </div>
+
+  <!-- Upload Card -->
+  <div class="card">
+    <div class="upload-grid">
+      <div>
+        <div class="drop-zone" id="excelDrop" onclick="document.getElementById('excelInput').click()">
+          <div style="font-size:24px;">📊</div>
+          <strong>Upload PDI Excel (.xlsx / .xls) or Email (.eml)</strong>
+          <div class="status-msg">Skips Warranty sheets • Extracts Excel attachments from .eml • Verifies existing dates</div>
+          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv,.eml" class="hidden" />
+        </div>
+        <div style="margin-top:8px; display:flex; align-items:center; gap:14px; font-size:12px; flex-wrap:wrap;">
+          <label><input type="checkbox" id="replaceOnUploadChk" /> Replace previously loaded lots on new manual upload</label>
+        </div>
+        <div id="excelStatus" class="status-msg"></div>
+        <div id="sheetBreakdownBox" class="hidden" style="margin-top:8px;"></div>
+      </div>
+
+      <div>
+        <div class="drop-zone" id="imgDrop" onclick="document.getElementById('imgInput').click()">
+          <div style="font-size:24px;">🖼️</div>
+          <strong>Upload Screenshot / Image (or Press Ctrl+V anywhere)</strong>
+          <div class="status-msg">Built-in OCR + Optional Gemini Vision API</div>
+          <input type="file" id="imgInput" accept="image/*" class="hidden" />
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+          <input type="password" id="geminiKey" placeholder="Optional: Gemini API Key for screenshot table extraction" style="flex:1;" />
+          <button class="btn btn-outline btn-sm" onclick="saveApiKey()">Save Key</button>
+        </div>
+        <div id="imgStatus" class="status-msg"></div>
+      </div>
+    </div>
+
+    <!-- Screenshot Staging -->
+    <div id="screenshotStaging" class="hidden" style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+      <div class="toolbar">
+        <strong>Screenshot Extraction Review (Verify / Edit before adding to Dumps)</strong>
+        <div class="toolbar-right">
+          <button class="btn btn-outline btn-sm" onclick="addStagingRow()">+ Add Row</button>
+          <button class="btn btn-primary btn-sm" onclick="commitStagingToDumps()">✔ Add Rows to Dumps</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('screenshotStaging').classList.add('hidden')">Close</button>
+        </div>
+      </div>
+      <div class="img-preview-box">
+        <div><img id="previewImg" alt="Uploaded PDI Screenshot" /></div>
+        <div class="table-wrap" style="max-height:360px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th><th>SN</th><th>Product</th><th>Lot Type</th><th>Naavik Lot ID</th>
+                <th>Model</th><th>Colour</th><th>Lot Qty</th><th>Sample</th>
+                <th>Aesth</th><th>Func</th><th>Defect Details</th><th>Remarks</th><th>Result</th>
+                <th>Line</th><th>Leader</th><th>Inspector</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="stagingBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="kpi-grid">
+    <div class="kpi"><div class="label">Attempt Lots (No Warranty)</div><div class="value" id="kpiLots">0</div></div>
+    <div class="kpi"><div class="label">Offer Qty (pcs)</div><div class="value" id="kpiQty">0</div></div>
+    <div class="kpi"><div class="label">Pass Qty</div><div class="value" id="kpiPassQty" style="color:var(--success)">0</div></div>
+    <div class="kpi"><div class="label">Reject Qty</div><div class="value" id="kpiRejQty" style="color:var(--danger)">0</div></div>
+    <div class="kpi"><div class="label">Actual Pass %</div><div class="value" id="kpiQtyYield">0.0%</div></div>
+    <div class="kpi"><div class="label">Non-Det Reject Qty</div><div class="value" id="kpiNonDetQty" style="color:var(--purple)">0</div></div>
+    <div class="kpi"><div class="label">Pass % if Non-Det=Pass</div><div class="value" id="kpiNonDetPassPct" style="color:var(--primary)">0.0%</div></div>
+    <div class="kpi"><div class="label">Saved Lot Analyses</div><div class="value" id="kpiSaved">0</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('rejected')">2. Rejected Lot Analysis Dump <span class="pill" id="rejBadge">0</span></div>
+      <div class="tab" onclick="switchTab('overall')">1. Overall PDI Dump <span class="pill" id="allBadge">0</span></div>
+      <div class="tab" onclick="switchTab('report')">4. Report Generator (Nov-2026 Format)</div>
+      <div class="tab" onclick="switchTab('saved')">3. Saved Defect Knowledge Base <span class="pill" id="savedBadge">0</span></div>
+      <div class="tab" onclick="switchTab('verify')">5. Upload & Mail Verification Log <span class="pill" id="logBadge">0</span></div>
+    </div>
+
+    <!-- TAB 2: REJECTED LOT ANALYSIS DUMP -->
+    <div id="tab-rejected" class="tab-content active">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="rejSearch" placeholder="Search Date, Lot ID, Model, Defect, Cause..." oninput="renderRejectedTable()" style="width:270px;" />
+          <select id="rejCatFilter" onchange="renderRejectedTable()" style="width:145px;">
+            <option value="">All Categories</option>
+            <option value="Functional">Functional</option>
+            <option value="Aesthetic">Aesthetic</option>
+            <option value="Packing">Packing</option>
+          </select>
+          <select id="rejTypeFilter" onchange="renderRejectedTable()" style="width:155px;">
+            <option value="">All Detect Types</option>
+            <option value="Detectable">Detectable</option>
+            <option value="Non-Detectable">Non-Detectable</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary btn-sm" onclick="saveAllRejectedAnalyses()">💾 Save All to Knowledge Base</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Sheet</th>
+              <th>Naavik Lot ID</th>
+              <th>Model & Colour</th>
+              <th>Lot Qty</th>
+              <th>Sample</th>
+              <th>Line / Floor</th>
+              <th style="min-width:230px;">Lot Defect Details (Original)</th>
+              <th style="min-width:130px;">Remarks (Original)</th>
+              <th style="min-width:125px;">Category</th>
+              <th style="min-width:195px;">Defect (Dropdown)</th>
+              <th style="min-width:195px;">Cause (Dropdown)</th>
+              <th style="min-width:140px;">Type</th>
+              <th style="min-width:80px;">BT</th>
+              <th style="min-width:80px;">RF</th>
+              <th style="min-width:85px;">Pairing</th>
+              <th style="min-width:185px;">Analysis</th>
+              <th style="min-width:85px;">Save</th>
+            </tr>
+          </thead>
+          <tbody id="rejectedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 1: OVERALL DUMP -->
+    <div id="tab-overall" class="tab-content">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="allSearch" placeholder="Search Date, Lot ID, Model, PO, Line..." oninput="renderOverallTable()" style="width:280px;" />
+          <select id="allResultFilter" onchange="renderOverallTable()" style="width:150px;">
+            <option value="">All Results</option>
+            <option value="Pass">Pass</option>
+            <option value="Reject">Reject</option>
+            <option value="Hold">Hold</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <span class="status-msg">Warranty lots excluded automatically.</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>Sheet</th><th>SN</th><th>Product</th><th>Lot Type</th>
+              <th>PO Number</th><th>Lot ID</th><th>Model</th><th>Colour</th>
+              <th>Lot Qty</th><th>Lot Band</th><th>Sample</th><th>Aesth</th><th>Func</th>
+              <th style="min-width:220px;">Defect Details</th><th>Remarks</th><th>Result</th>
+              <th>Line</th><th>Floor</th><th>Leader</th><th>Inspector</th>
+            </tr>
+          </thead>
+          <tbody id="overallBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: REPORT GENERATOR -->
+    <div id="tab-report" class="tab-content">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <strong>PDI Analysis Report Preview (Auto-calculated from Current Upload + Saved Selections)</strong>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-outline btn-sm" onclick="renderReportPreview()">🔄 Refresh Report</button>
+          <button class="btn btn-purple btn-sm" onclick="exportFormattedReport()">📊 Export Analysis Report (.xlsx)</button>
+        </div>
+      </div>
+      <div id="reportPreviewArea"></div>
+    </div>
+
+    <!-- TAB 3: SAVED DEFECT KNOWLEDGE BASE -->
+    <div id="tab-saved" class="tab-content">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="savedSearch" placeholder="Search saved lot analyses..." oninput="renderSavedTable()" style="width:280px;" />
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-outline btn-sm" onclick="exportSavedJson()">⬇ Export Saved JSON</button>
+          <button class="btn btn-danger btn-sm" onclick="clearSavedStore()">Clear Saved History</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Saved At</th><th>Lot ID</th><th>Model</th><th>Category</th><th>Defect</th><th>Cause</th>
+              <th>Type</th><th>BT</th><th>RF</th><th>Pairing</th><th>Analysis</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="savedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 5: UPLOAD & MAIL VERIFICATION LOG -->
+    <div id="tab-verify" class="tab-content">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <strong>Uploaded Dates Summary & Auto-Mail Verification History</strong>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary btn-sm" onclick="pullAutoMailFeed(true)">🔄 Check Auto-Mail Feed Now</button>
+        </div>
+      </div>
+      <div class="report-grid">
+        <div class="report-section">
+          <h3>Verified Dates Currently in Workspace</h3>
+          <div class="table-wrap" style="max-height:360px;">
+            <table>
+              <thead><tr><th>Date</th><th>Lots</th><th>Offer Qty</th><th>Pass Qty</th><th>Reject Qty</th><th>Status</th></tr></thead>
+              <tbody id="verifiedDatesBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="report-section">
+          <h3>Verification & Sync Activity Log</h3>
+          <div class="table-wrap" style="max-height:360px;">
+            <table>
+              <thead><tr><th>Time</th><th>Source</th><th>Action / Verification Result</th></tr></thead>
+              <tbody id="verifyLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Optional GitHub Gist Cloud Sync Modal -->
+<div id="syncModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 style="margin-top:0;">☁ Optional GitHub Gist Sync (Multi-Device)</h3>
+    <p class="status-msg">
+      Sync your saved Knowledge Base & Workspace across multiple PCs via a private GitHub Gist.
+    </p>
+    <div style="display:grid; gap:10px; margin-top:12px;">
+      <div>
+        <label style="font-size:12px; font-weight:600;">GitHub Personal Access Token (gist scope)</label>
+        <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:600;">Gist ID (leave blank on first Push)</label>
+        <input type="text" id="ghGistId" placeholder="Auto-filled after first Push" />
+      </div>
+      <div id="syncStatus" class="status-msg"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+        <button class="btn btn-outline" onclick="closeSyncModal()">Close</button>
+        <button class="btn btn-primary" onclick="pullFromGist()">⬇ Pull from GitHub</button>
+        <button class="btn btn-success" onclick="pushToGist()">⬆ Push to GitHub</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DB_NAME = "CalifonixPDI_Workspace_DB";
+  const DB_VERSION = 1;
+  const STORE_NAME = "workspace";
+  const LEGACY_STORAGE_KEY = "califonix_pdi_saved_lot_analyses_v4";
+  const CUSTOM_LISTS_KEY = "califonix_pdi_custom_dropdowns_v2";
+  const GEMINI_KEY_STORAGE = "califonix_gemini_api_key";
+  const GH_TOKEN_KEY = "califonix_gh_token";
+  const GH_GIST_KEY = "califonix_gh_gist_id";
+
+  const DEFECT_GROUPS = {
+    Functional: [
+      "Buds Not Taking Charge", "MIC Fail", "CTC Fail", "Charging Case Not On",
+      "Auto Off", "Sound Break", "Battery Drain", "Body Sensor Fail", "Buds Not On",
+      "Unpair", "LED Not Blink", "Hall Sensor Fail", "Abnormal Sound", "Magnet Weak",
+      "Auto Connect", "Distortion", "Speaker Fail"
+    ],
+    Aesthetic: [
+      "Gap", "CC Crack", "Glue", "Screw Loose", "Scratch", "Crack", "Net Miss", "Net Shift",
+      "CC Film Miss", "Dent", "Black Dot", "TP Film", "Wrong Bracket", "Drop Test Fail",
+      "Paint Peel Off", "Laser Print Overlapping", "Dirty", "Lubricant", "Burn Mark",
+      "Muff Damage", "Muff Miss", "Shaking Sound"
+    ],
+    Packing: [
+      "Unbind", "GB Seal Miss", "GB Seal Open", "GB Seal Impression Marks",
+      "EAN Sticker Shifted", "Buds Miss", "Old Month GB", "Cable Miss",
+      "Colour Variation", "Hanger Damage", "GB Mismatch", "Reverse Packing"
+    ]
+  };
+
+  const BASE_CAUSES = [
+    "MIC Dry Soldering", "C Shell Short", "Main IC Itself NG", "Repress the Conductive Cloth",
+    "Discharge", "Buds Change", "High Impedance", "RF Component Damaged", "LED Deform",
+    "Low Voltage", "MIC NG", "FPC NG", "After Repairing Earbuds Got OK", "Battery Impedance High",
+    "Battery Wire Detached (ODM)", "CC Coil Dry Soldering", "Calibration Issue", "Component Damaged",
+    "Diff FW", "Glue Inside the FPC", "Glue On Pogo Pin", "Speaker NG", "Miss Handling",
+    "USB Pin Shorted (Aux Cable Insertion)", "Pogo Pin Stuck", "Antenna Pin Deform",
+    "MIC Component Deform", "FPC Damaged", "Sensor Pin Deform", "Speaker Itself NG",
+    "After Few Hours Device Got OK", "Tail Plug Issue", "LED NG", "Glue", "Hall FPC Short",
+    "Glue On CC Pin", "Mylar Shifted", "Glue On CC Thimble", "CC Discharge", "MIC Mylar Shift",
+    "RF Component Detached", "Thimble Bend", "Connector Shifted", "Low Impedance", "PCBA NG",
+    "RF Component NG", "LQC Negligence", "Packing Negligence", "Less Glue"
+  ];
+
+  let customLists = { defects: [], causes: [] };
+  let overallDump = [];
+  let rejectedDump = [];
+  let savedAnalyses = {};
+  let verifyLogs = [];
+  let verifiedUntilIso = "2026-12-10";
+  let stagingRows = [];
+  let currentTab = "rejected";
+  let saveTimer = null;
+
+  // ---- INDEXEDDB PERSISTENCE ----
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = e => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbSet(key, val) {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(val, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      try { localStorage.setItem("idb_fb_" + key, JSON.stringify(val)); } catch (_) {}
+    }
+  }
+
+  async function dbGet(key) {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      try {
+        const raw = localStorage.getItem("idb_fb_" + key);
+        return raw ? JSON.parse(raw) : undefined;
+      } catch (_) { return undefined; }
+    }
+  }
+
+  function setPersistPill(text) {
+    document.getElementById("persistPill").textContent = text;
+  }
+
+  async function persistWorkspaceNow() {
+    setPersistPill("⏳ Saving...");
+    await Promise.all([
+      dbSet("overallDump", overallDump),
+      dbSet("rejectedDump", rejectedDump),
+      dbSet("savedAnalyses", savedAnalyses),
+      dbSet("customLists", customLists),
+      dbSet("verifyLogs", verifyLogs.slice(0, 150)),
+      dbSet("verifiedUntilIso", verifiedUntilIso),
+      dbSet("currentTab", currentTab)
+    ]);
+    try { localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(savedAnalyses)); } catch (_) {}
+    try { localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(customLists)); } catch (_) {}
+    setPersistPill(`🟢 Saved (${overallDump.length} Lots)`);
+  }
+
+  function schedulePersist() {
+    setPersistPill("🟡 Unsaved changes...");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { persistWorkspaceNow(); }, 250);
+  }
+
+  function addVerifyLog(source, message) {
+    verifyLogs.unshift({ time: new Date().toLocaleString(), source, message });
+    if (verifyLogs.length > 150) verifyLogs.pop();
+  }
+
+  async function initWorkspace() {
+    document.getElementById("geminiKey").value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+    document.getElementById("ghToken").value = localStorage.getItem(GH_TOKEN_KEY) || "";
+    document.getElementById("ghGistId").value = localStorage.getItem(GH_GIST_KEY) || "";
+
+    const [savedOverall, savedRejected, savedKB, savedCust, savedLogs, savedCutoff, savedTab] = await Promise.all([
+      dbGet("overallDump"), dbGet("rejectedDump"), dbGet("savedAnalyses"), dbGet("customLists"),
+      dbGet("verifyLogs"), dbGet("verifiedUntilIso"), dbGet("currentTab")
+    ]);
+
+    overallDump = Array.isArray(savedOverall) ? savedOverall : [];
+    rejectedDump = Array.isArray(savedRejected) ? savedRejected : [];
+    savedAnalyses = savedKB || JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || "{}");
+    customLists = savedCust || JSON.parse(localStorage.getItem(CUSTOM_LISTS_KEY) || '{"defects":[],"causes":[]}');
+    verifyLogs = Array.isArray(savedLogs) ? savedLogs : [];
+    verifiedUntilIso = savedCutoff || "2026-12-10";
+    currentTab = savedTab || "rejected";
+
+    document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
+
+    if (overallDump.length > 0) {
+      document.getElementById("excelStatus").textContent =
+        `🟢 Restored ${overallDump.length} lots (${rejectedDump.length} rejected) from browser storage.`;
+    }
+    switchTab(currentTab, false);
+    refreshAllViews();
+    setPersistPill(`🟢 Saved (${overallDump.length} Lots)`);
+
+    // Automatically check repo data/pdi_feed.json on startup
+    pullAutoMailFeed(false);
+  }
+
+  function updateVerifiedUntil(val) {
+    verifiedUntilIso = val || "2026-12-10";
+    addVerifyLog("User Setting", `Auto-Mail Verification Lock set to <= ${verifiedUntilIso}`);
+    persistWorkspaceNow();
+    refreshAllViews();
+  }
+
+  // ---- DATE CONVERSION FOR VERIFICATION ----
+  function toIsoDateStr(dateText) {
+    const months = { jan:"01", feb:"02", mar:"03", apr:"04", may:"05", jun:"06", jul:"07", aug:"08", sep:"09", oct:"10", nov:"11", dec:"12" };
+    const m = String(dateText || "").match(/(\d{1,2})[-/\s]([A-Za-z]{3})[-/\s](\d{4})/);
+    if (m && months[m[2].toLowerCase()]) {
+      return `${m[3]}-${months[m[2].toLowerCase()]}-${m[1].padStart(2, "0")}`;
+    }
+    return "";
+  }
+
+  // ---- AUTO-MAIL FEED SYNC (FROM data/pdi_feed.json) ----
+  async function pullAutoMailFeed(manualClick) {
+    const statusEl = document.getElementById("autoFeedStatus");
+    try {
+      const resp = await fetch("data/pdi_feed.json?t=" + Date.now());
+      if (!resp.ok) {
+        statusEl.textContent = manualClick
+          ? "ℹ data/pdi_feed.json not found yet (set up GitHub Actions workflow to auto-fetch mail)."
+          : "Manual mode active (no auto-mail feed file yet).";
+        return;
+      }
+      const feed = await resp.json();
+      const feedLots = Array.isArray(feed.lots) ? feed.lots : [];
+      const existingDates = new Set(overallDump.map(x => x.date));
+      const newLots = [];
+      let skippedLocked = 0, skippedExisting = 0;
+
+      feedLots.forEach(lot => {
+        const iso = lot.isoDate || toIsoDateStr(lot.date);
+        if (iso && verifiedUntilIso && iso <= verifiedUntilIso) {
+          skippedLocked++;
+          return;
+        }
+        newLots.push(lot);
+      });
+
+      const res = addParsedRows(newLots, "AutoMailFeed");
+      skippedExisting += res.dupCount;
+
+      const msg = `Last Sync: ${feed.last_sync_at || "Just now"} | Added: ${res.addedCount} new lots | Skipped (Verified <= ${verifiedUntilIso}): ${skippedLocked} | Already Uploaded: ${skippedExisting}`;
+      statusEl.textContent = "✔ " + msg;
+      if (res.addedCount > 0 || manualClick) {
+        addVerifyLog("Auto-Mail Feed", msg);
+        persistWorkspaceNow();
+        refreshAllViews();
+      }
+    } catch (err) {
+      statusEl.textContent = manualClick ? "⚠ Could not read data/pdi_feed.json (normal if opened locally as file://)." : "Local file mode.";
+    }
+  }
+
+  // ---- UI & HELPERS ----
+  function getCausesList() {
+    return [...new Set([...BASE_CAUSES, ...(customLists.causes || [])])];
+  }
+
+  function saveApiKey() {
+    localStorage.setItem(GEMINI_KEY_STORAGE, document.getElementById("geminiKey").value.trim());
+    alert("Gemini API key saved locally.");
+  }
+
+  function switchTab(name, persist = true) {
+    currentTab = name;
+    const map = ["rejected", "overall", "report", "saved", "verify"];
+    document.querySelectorAll(".tab").forEach((t, i) => t.classList.toggle("active", map[i] === name));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    document.getElementById("tab-" + name).classList.add("active");
+    if (name === "report") renderReportPreview();
+    if (persist) schedulePersist();
+  }
+
+  function normalizeHeader(h) {
+    return String(h || "").trim().toLowerCase().replace(/\./g, "").replace(/\s+/g, " ");
+  }
+
+  function getFloorFromLine(line) {
+    const n = parseInt(String(line || "").trim(), 10);
+    if (!n) return "Unassigned";
+    if (n >= 1 && n <= 8) return "1st Floor";
+    if (n >= 9 && n <= 16) return "2nd Floor";
+    if (n >= 17 && n <= 24) return "Basement";
+    return "Other";
+  }
+
+  function getLotBand(qty) {
+    const q = Number(qty) || 0;
+    if (q <= 100) return "0-100";
+    if (q <= 250) return "101-250";
+    if (q <= 500) return "251-500";
+    return "501-5000";
+  }
+
+  function extractFormattedDate(sheetName, titleCell) {
+    const months = {
+      jan:"Jan", january:"Jan", feb:"Feb", february:"Feb", mar:"Mar", march:"Mar",
+      apr:"Apr", april:"Apr", may:"May", jun:"Jun", june:"Jun", jul:"Jul", july:"Jul",
+      aug:"Aug", august:"Aug", sep:"Sep", sept:"Sep", september:"Sep", oct:"Oct", october:"Oct",
+      nov:"Nov", november:"Nov", dec:"Dec", december:"Dec"
+    };
+    const parseFrom = str => {
+      const m = String(str || "").match(/(\d{1,2})\s*[-/\s]*([A-Za-z]{3,9})[\s,-]*(\d{4})?/);
+      if (m && months[m[2].toLowerCase()]) {
+        return { dd: m[1].padStart(2, "0"), mon: months[m[2].toLowerCase()], yr: m[3] || "" };
+      }
+      return null;
+    };
+    const fromSheet = parseFrom(sheetName);
+    const fromTitle = parseFrom(titleCell);
+    if (fromSheet) {
+      const yr = fromSheet.yr || (fromTitle && fromTitle.yr) || "2026";
+      return `${fromSheet.dd}-${fromSheet.mon}-${yr}`;
+    }
+    if (fromTitle) return `${fromTitle.dd}-${fromTitle.mon}-${fromTitle.yr || "2026"}`;
+    return String(sheetName || "").trim();
+  }
+
+  function guessInitialClassification(row) {
+    const t = String(row.defectDetails || "").toLowerCase();
+    const hasFunc = (Number(row.func) || 0) > 0;
+
+    if (hasFunc) {
+      if (/not taking charge/.test(t)) return { category: "Functional", stdDefect: "Buds Not Taking Charge" };
+      if (/charging case.*discharge|charging case.*not on|case discharge/.test(t)) return { category: "Functional", stdDefect: "Charging Case Not On" };
+      if (/battery.*drain|battery.*discharge|discharge/.test(t)) return { category: "Functional", stdDefect: "Battery Drain" };
+      if (/mic/.test(t)) return { category: "Functional", stdDefect: "MIC Fail" };
+      if (/hall sensor/.test(t)) return { category: "Functional", stdDefect: "Hall Sensor Fail" };
+      if (/body sensor|wearing sensor/.test(t)) return { category: "Functional", stdDefect: "Body Sensor Fail" };
+      if (/magnet/.test(t)) return { category: "Functional", stdDefect: "Magnet Weak" };
+      if (/led/.test(t)) return { category: "Functional", stdDefect: "LED Not Blink" };
+      if (/auto off|auto on/.test(t)) return { category: "Functional", stdDefect: "Auto Off" };
+      if (/not on/.test(t)) return { category: "Functional", stdDefect: "Buds Not On" };
+      if (/distortion/.test(t)) return { category: "Functional", stdDefect: "Distortion" };
+      if (/sound break/.test(t)) return { category: "Functional", stdDefect: "Sound Break" };
+      return { category: "Functional", stdDefect: "Buds Not Taking Charge" };
+    }
+
+    if (/unbind|not bind|eseal/.test(t)) return { category: "Packing", stdDefect: "Unbind" };
+    if (/misprint|old month|manufacturing month/.test(t)) return { category: "Packing", stdDefect: "Old Month GB" };
+    if (/instead of|mismatch/.test(t)) return { category: "Packing", stdDefect: "GB Mismatch" };
+    if (/reverse pack/.test(t)) return { category: "Packing", stdDefect: "Reverse Packing" };
+    if (/hanger/.test(t)) return { category: "Packing", stdDefect: "Hanger Damage" };
+    if (/seal impression/.test(t)) return { category: "Packing", stdDefect: "GB Seal Impression Marks" };
+    if (/seal open/.test(t)) return { category: "Packing", stdDefect: "GB Seal Open" };
+    if (/gb seal|seal miss/.test(t)) return { category: "Packing", stdDefect: "GB Seal Miss" };
+    if (/ean/.test(t)) return { category: "Packing", stdDefect: "EAN Sticker Shifted" };
+
+    if (/lubricant|oil/.test(t)) return { category: "Aesthetic", stdDefect: "Lubricant" };
+    if (/paint peel/.test(t)) return { category: "Aesthetic", stdDefect: "Paint Peel Off" };
+    if (/overlapping|lesor|laser|bis/.test(t)) return { category: "Aesthetic", stdDefect: "Laser Print Overlapping" };
+    if (/burn/.test(t)) return { category: "Aesthetic", stdDefect: "Burn Mark" };
+    if (/dirty/.test(t)) return { category: "Aesthetic", stdDefect: "Dirty" };
+    if (/muff damage/.test(t)) return { category: "Aesthetic", stdDefect: "Muff Damage" };
+    if (/muff miss/.test(t)) return { category: "Aesthetic", stdDefect: "Muff Miss" };
+    if (/shaking sound/.test(t)) return { category: "Aesthetic", stdDefect: "Shaking Sound" };
+    if (/scratch/.test(t)) return { category: "Aesthetic", stdDefect: "Scratch" };
+    if (/dent/.test(t)) return { category: "Aesthetic", stdDefect: "Dent" };
+    if (/cr[ae]ck/.test(t)) return { category: "Aesthetic", stdDefect: "Crack" };
+    if (/screw/.test(t)) return { category: "Aesthetic", stdDefect: "Screw Loose" };
+    if (/gap/.test(t)) return { category: "Aesthetic", stdDefect: "Gap" };
+    if (/glue/.test(t)) return { category: "Aesthetic", stdDefect: "Glue" };
+
+    return { category: "Aesthetic", stdDefect: "Gap" };
+  }
+
+  function guessStandardCause(text, category) {
+    const t = String(text || "").toLowerCase();
+    if (category === "Packing") return "Packing Negligence";
+    if (category === "Aesthetic") return /less glue/.test(t) ? "Less Glue" : "LQC Negligence";
+    if (/discharge|drain|battery/.test(t)) return "Discharge";
+    if (/mic/.test(t)) return "MIC Dry Soldering";
+    if (/led/.test(t)) return "LED NG";
+    if (/sensor/.test(t)) return "Sensor Pin Deform";
+    if (/speaker|distortion|sound/.test(t)) return "Speaker NG";
+    if (/auto/.test(t)) return "Main IC Itself NG";
+    if (/magnet/.test(t)) return "Less Glue";
+    return "Component Damaged";
+  }
+
+  function guessStatus(text, type) {
+    const t = String(text || "").toLowerCase();
+    if (type === "bt") return /bt|bluetooth|auto on|auto off|not on|mono/.test(t) ? "NG" : "OK";
+    if (type === "rf") return /rf|range|signal|sound break/.test(t) ? "NG" : "OK";
+    if (type === "pair") return /unpair|pair|connect|unbind|mono/.test(t) ? "NG" : "OK";
+    return "OK";
+  }
+
+  function makeLotSaveKey(lotId, date) {
+    return (String(lotId || "").trim().toUpperCase() + "||" + String(date || "").trim());
+  }
+
+  function makeDedupSignature(r) {
+    return [
+      String(r.sheet || "").trim().toLowerCase(),
+      String(r.rowIdx ?? "").trim(),
+      String(r.lotId || "").trim().toUpperCase(),
+      String(r.lotQty || "")
+    ].join("|");
+  }
+
+  function applySavedToRejectedItem(item) {
+    const key = makeLotSaveKey(item.lotId, item.date);
+    const saved = savedAnalyses[key];
+    if (saved) {
+      item.category = saved.category || item.category;
+      item.stdDefect = saved.stdDefect || item.stdDefect;
+      item.cause = saved.cause || item.cause;
+      item.detectType = saved.detectType || item.detectType;
+      item.btStatus = saved.btStatus || item.btStatus;
+      item.rfStatus = saved.rfStatus || item.rfStatus;
+      item.pairingStatus = saved.pairingStatus || item.pairingStatus;
+      item.analysis = saved.analysis || "";
+      item.isSaved = true;
+      item.savedAt = saved.savedAt || "";
+    }
+    return item;
+  }
+
+  function addParsedRows(rows, sourceName) {
+    const existingSigs = new Set(overallDump.map(makeDedupSignature));
+    let addedCount = 0, dupCount = 0;
+
+    rows.forEach(r => {
+      if (String(r.lotType || "").toLowerCase().trim() === "warranty") return;
+      const lotUid = r.lotUid || (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+      const enriched = {
+        ...r,
+        lotUid,
+        floor: r.floor || getFloorFromLine(r.line),
+        lotBand: r.lotBand || getLotBand(r.lotQty),
+        date: r.date || r.sheet || sourceName
+      };
+
+      const sig = makeDedupSignature(enriched);
+      if (existingSigs.has(sig)) {
+        dupCount++;
+        return;
+      }
+      existingSigs.add(sig);
+      overallDump.push(enriched);
+      addedCount++;
+
+      if (String(enriched.result || "").trim().toLowerCase() === "reject") {
+        const initClass = r.preDefect
+          ? { category: r.preCategory || "Functional", stdDefect: r.preDefect }
+          : guessInitialClassification(enriched);
+        const cause = r.preCause || guessStandardCause(enriched.defectDetails, initClass.category);
+
+        const rejItem = applySavedToRejectedItem({
+          uid: lotUid,
+          lotUid,
+          date: enriched.date,
+          sheet: enriched.sheet || sourceName,
+          sn: enriched.sn,
+          product: enriched.product,
+          lotId: enriched.lotId,
+          model: enriched.model,
+          colour: enriched.colour,
+          lotQty: Number(enriched.lotQty) || 0,
+          sampleQty: enriched.sampleQty,
+          line: enriched.line,
+          floor: enriched.floor,
+          lotBand: enriched.lotBand,
+          leader: enriched.leader,
+          inspector: enriched.inspector,
+          defectDetails: enriched.defectDetails || "",
+          remarks: enriched.remarks || "",
+          category: initClass.category,
+          stdDefect: initClass.stdDefect,
+          cause,
+          detectType: r.preDetectType || "Detectable",
+          btStatus: guessStatus(enriched.defectDetails, "bt"),
+          rfStatus: guessStatus(enriched.defectDetails, "rf"),
+          pairingStatus: guessStatus(enriched.defectDetails, "pair"),
+          analysis: "",
+          isSaved: false,
+          savedAt: ""
+        });
+        rejectedDump.push(rejItem);
+      }
+    });
+
+    persistWorkspaceNow();
+    refreshAllViews();
+    return { addedCount, dupCount };
+  }
+
+  // ---- EXCEL & .EML UPLOAD ----
+  document.getElementById("excelInput").addEventListener("change", e => handleFileUpload(e.target.files[0]));
+  const excelDrop = document.getElementById("excelDrop");
+  excelDrop.addEventListener("dragover", e => { e.preventDefault(); excelDrop.classList.add("dragover"); });
+  excelDrop.addEventListener("dragleave", () => excelDrop.classList.remove("dragover"));
+  excelDrop.addEventListener("drop", e => {
+    e.preventDefault(); excelDrop.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
+  });
+
+  function parseNumeric(val) {
+    if (typeof val === "number") return isNaN(val) ? 0 : val;
+    const cleaned = String(val || "").replace(/,/g, "").trim();
+    const num = Number(cleaned);
+    return isNaN(num) ? 0 : num;
+  }
+
+  function handleFileUpload(file) {
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith(".eml")) {
+      handleEmlFile(file);
+    } else {
+      handleExcelFile(file);
+    }
+  }
+
+  function handleEmlFile(file) {
+    const reader = new FileReader();
+    reader.onload = evt => {
+      const emlText = evt.target.result;
+      const parts = emlText.split(/--[A-Za-z0-9'()+_,-./:=?]+/);
+      let extracted = 0;
+      parts.forEach(part => {
+        const fnameMatch = part.match(/filename="?([^"\r\n;]+\.xlsx?)"?/i);
+        if (fnameMatch && /Content-Transfer-Encoding:\s*base64/i.test(part)) {
+          const splitIdx = part.search(/\r?\n\r?\n/);
+          if (splitIdx !== -1) {
+            const b64 = part.slice(splitIdx).replace(/[^A-Za-z0-9+/=]/g, "");
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            processWorkbookBuffer(bytes.buffer, fnameMatch[1] + " (from .eml)");
+            extracted++;
+          }
+        }
+      });
+      if (!extracted) {
+        alert("No .xlsx/.xls attachment found inside this .eml email file.");
+      }
+      document.getElementById("excelInput").value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function handleExcelFile(file) {
+    const reader = new FileReader();
+    reader.onload = evt => {
+      processWorkbookBuffer(evt.target.result, file.name);
+      document.getElementById("excelInput").value = "";
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function processWorkbookBuffer(arrayBuffer, sourceLabel) {
+    if (document.getElementById("replaceOnUploadChk").checked) {
+      overallDump = [];
+      rejectedDump = [];
+    }
+
+    const wb = XLSX.read(arrayBuffer, { type: "array" });
+    let loadedSheets = 0, skippedWarranty = 0, totalAdded = 0, totalDup = 0;
+    const sheetSummaries = [];
+
+    wb.SheetNames.forEach(sheetName => {
+      if (sheetName.toLowerCase().includes("warranty")) {
+        skippedWarranty++;
+        sheetSummaries.push({ sheet: sheetName.trim(), status: "Skipped (Warranty)", lots: 0, offer: 0, pass: 0, reject: 0 });
+        return;
+      }
+      const ws = wb.Sheets[sheetName];
+      const rows2d = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+
+      const snKeys = new Set(["sn", "s n", "sr no", "sl no", "s no"]);
+      const dailyHeaderIdx = rows2d.findIndex(row => {
+        const norm = row.map(normalizeHeader);
+        return norm.some(h => snKeys.has(h)) && (norm.includes("model") || norm.includes("result") || norm.includes("naavik lot id"));
+      });
+
+      const rawHeaderIdx = rows2d.findIndex(row => {
+        const norm = row.map(normalizeHeader);
+        return norm.includes("model") && norm.includes("result") && (norm.includes("lot qty (pcs)") || norm.includes("line (l/n)"));
+      });
+
+      if (dailyHeaderIdx !== -1) {
+        const headers = rows2d[dailyHeaderIdx].map(normalizeHeader);
+        const col = (...names) => {
+          for (const n of names) {
+            const i = headers.findIndex(h => h === n || h.startsWith(n));
+            if (i !== -1) return i;
+          }
+          return -1;
+        };
+        const idx = {
+          sn: headers.findIndex(h => snKeys.has(h)),
+          product: col("product"),
+          lotType: col("lot type"),
+          po: col("po number"),
+          lotId: col("naavik lot id", "lot id"),
+          model: col("model"),
+          colour: col("colour", "color"),
+          lotQty: col("lot qty", "lot quantity"),
+          sampleQty: col("sample qty"),
+          aesth: col("aesthetic defect"),
+          func: col("function defect"),
+          defectDetails: col("defect details"),
+          result: col("result"),
+          line: col("line"),
+          leader: col("leader name"),
+          inspector: col("inspected by"),
+          remarks: col("remarks")
+        };
+
+        const parsedDate = extractFormattedDate(sheetName, rows2d[0]?.[0]);
+        const sheetRows = [];
+        let sOffer = 0, sPass = 0, sReject = 0;
+
+        for (let i = dailyHeaderIdx + 1; i < rows2d.length; i++) {
+          const r = rows2d[i];
+          const col0 = String(r[0] || "").trim().toLowerCase();
+          if (col0.includes("final report")) break;
+
+          const snVal = idx.sn !== -1 ? r[idx.sn] : "";
+          const modelVal = idx.model !== -1 ? String(r[idx.model] || "").trim() : "";
+          const qtyVal = idx.lotQty !== -1 ? parseNumeric(r[idx.lotQty]) : 0;
+          const resVal = idx.result !== -1 ? String(r[idx.result] || "").trim() : "";
+
+          if (!modelVal && !qtyVal) continue;
+          if (!resVal && !snVal && !modelVal) continue;
+
+          sOffer += qtyVal;
+          if (resVal.toLowerCase() === "pass") sPass += qtyVal;
+          if (resVal.toLowerCase() === "reject") sReject += qtyVal;
+
+          sheetRows.push({
+            sheet: sheetName.trim(),
+            rowIdx: i,
+            date: parsedDate,
+            sn: snVal,
+            product: idx.product !== -1 ? String(r[idx.product] || "").trim() : "",
+            lotType: idx.lotType !== -1 ? String(r[idx.lotType] || "").trim() : "",
+            po: idx.po !== -1 ? String(r[idx.po] || "").trim() : "",
+            lotId: idx.lotId !== -1 ? String(r[idx.lotId] || "").trim() : "",
+            model: modelVal,
+            colour: idx.colour !== -1 ? String(r[idx.colour] || "").trim() : "",
+            lotQty: qtyVal,
+            sampleQty: idx.sampleQty !== -1 ? String(r[idx.sampleQty] || "").trim() : "",
+            aesth: idx.aesth !== -1 ? parseNumeric(r[idx.aesth]) : 0,
+            func: idx.func !== -1 ? parseNumeric(r[idx.func]) : 0,
+            defectDetails: idx.defectDetails !== -1 ? String(r[idx.defectDetails] || "").trim() : "",
+            remarks: idx.remarks !== -1 ? String(r[idx.remarks] || "").trim() : "",
+            result: resVal,
+            line: idx.line !== -1 ? String(r[idx.line] || "").trim() : "",
+            leader: idx.leader !== -1 ? String(r[idx.leader] || "").trim() : "",
+            inspector: idx.inspector !== -1 ? String(r[idx.inspector] || "").trim() : ""
+          });
+        }
+        loadedSheets++;
+        const res = addParsedRows(sheetRows, sheetName.trim());
+        totalAdded += res.addedCount;
+        totalDup += res.dupCount;
+        sheetSummaries.push({ sheet: sheetName.trim(), status: "Loaded", lots: sheetRows.length, offer: sOffer, pass: sPass, reject: sReject });
+      } else if (rawHeaderIdx !== -1) {
+        const headers = rows2d[rawHeaderIdx].map(normalizeHeader);
+        const col = name => headers.findIndex(h => h === name || h.startsWith(name));
+        const idx = {
+          model: col("model"), colour: col("colour"), lotQty: col("lot qty"),
+          result: col("result"), category: col("category"), defect: col("defect"),
+          cause: col("cause"), line: col("line"), date: col("date"),
+          detectType: col("detectable"), floor: col("floor")
+        };
+        const sheetRows = [];
+        let sOffer = 0, sPass = 0, sReject = 0;
+        for (let i = rawHeaderIdx + 1; i < rows2d.length; i++) {
+          const r = rows2d[i];
+          if (!r[idx.model]) continue;
+          const q = parseNumeric(r[idx.lotQty]);
+          const resVal = String(r[idx.result] || "").trim();
+          sOffer += q;
+          if (resVal.toLowerCase() === "pass") sPass += q;
+          if (resVal.toLowerCase() === "reject") sReject += q;
+          sheetRows.push({
+            sheet: sheetName.trim(),
+            rowIdx: i,
+            date: String(r[idx.date] || "").trim(),
+            sn: sheetRows.length + 1,
+            product: /rockerz/i.test(r[idx.model]) ? "Headphone" : "TWS",
+            lotType: "Fresh",
+            po: "", lotId: `ROW-${i}`,
+            model: String(r[idx.model] || "").trim(),
+            colour: String(r[idx.colour] || "").trim(),
+            lotQty: q,
+            sampleQty: "", aesth: 0, func: 0,
+            defectDetails: String(r[idx.defect] || "").trim(),
+            remarks: "",
+            result: resVal,
+            line: String(r[idx.line] || "").trim(),
+            floor: String(r[idx.floor] || "").trim(),
+            leader: "", inspector: "",
+            preCategory: String(r[idx.category] || "").trim(),
+            preDefect: String(r[idx.defect] || "").trim(),
+            preCause: String(r[idx.cause] || "").trim(),
+            preDetectType: String(r[idx.detectType] || "").trim()
+          });
+        }
+        loadedSheets++;
+        const res = addParsedRows(sheetRows, sheetName.trim());
+        totalAdded += res.addedCount;
+        totalDup += res.dupCount;
+        sheetSummaries.push({ sheet: sheetName.trim(), status: "Loaded (Raw)", lots: sheetRows.length, offer: sOffer, pass: sPass, reject: sReject });
+      } else {
+        sheetSummaries.push({ sheet: sheetName.trim(), status: "Skipped (No PDI Header)", lots: 0, offer: 0, pass: 0, reject: 0 });
+      }
+    });
+
+    const msg = `Added ${totalAdded} new lots from ${loadedSheets} regular sheets (Skipped ${skippedWarranty} warranty sheets${totalDup ? `, ${totalDup} already uploaded` : ""}).`;
+    document.getElementById("excelStatus").textContent = "✔ " + msg;
+    addVerifyLog(sourceLabel, msg);
+    persistWorkspaceNow();
+    renderSheetBreakdown(sheetSummaries);
+    refreshAllViews();
+  }
+
+  function renderSheetBreakdown(list) {
+    const box = document.getElementById("sheetBreakdownBox");
+    if (!list.length) { box.classList.add("hidden"); return; }
+    const active = list.filter(x => x.lots > 0);
+    const totLots = active.reduce((s, x) => s + x.lots, 0);
+    const totOffer = active.reduce((s, x) => s + x.offer, 0);
+    const totPass = active.reduce((s, x) => s + x.pass, 0);
+    const totRej = active.reduce((s, x) => s + x.reject, 0);
+
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <details>
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--primary);">
+          📋 Sheet-by-Sheet Reconciliation (${active.length} Loaded Sheets | Offer: ${totOffer.toLocaleString()} | Pass: ${totPass.toLocaleString()} | Reject: ${totRej.toLocaleString()})
+        </summary>
+        <div class="table-wrap" style="max-height:220px; margin-top:6px;">
+          <table>
+            <thead><tr><th>Sheet</th><th>Status</th><th>Lots</th><th>Offer Qty</th><th>Pass Qty</th><th>Reject Qty</th></tr></thead>
+            <tbody>
+              ${list.map(x => `<tr>
+                <td>${esc(x.sheet)}</td><td>${esc(x.status)}</td><td>${x.lots}</td>
+                <td>${x.offer.toLocaleString()}</td><td>${x.pass.toLocaleString()}</td><td>${x.reject.toLocaleString()}</td>
+              </tr>`).join("")}
+              <tr class="total-row">
+                <td>Total Loaded</td><td></td><td>${totLots}</td>
+                <td>${totOffer.toLocaleString()}</td><td>${totPass.toLocaleString()}</td><td>${totRej.toLocaleString()}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    `;
+  }
+
+  // ---- IMAGE / SCREENSHOT ----
+  document.getElementById("imgInput").addEventListener("change", e => handleImageFile(e.target.files[0]));
+  document.addEventListener("paste", e => {
+    for (const item of (e.clipboardData?.items || [])) {
+      if (item.type.startsWith("image/")) { handleImageFile(item.getAsFile()); break; }
+    }
+  });
+
+  async function handleImageFile(file) {
+    if (!file) return;
+    document.getElementById("previewImg").src = URL.createObjectURL(file);
+    document.getElementById("screenshotStaging").classList.remove("hidden");
+    const apiKey = document.getElementById("geminiKey").value.trim();
+    if (apiKey) {
+      document.getElementById("imgStatus").textContent = "⏳ Extracting screenshot with Gemini Vision...";
+      try {
+        stagingRows = await extractScreenshotWithGemini(file, apiKey);
+        document.getElementById("imgStatus").textContent = `✔ Extracted ${stagingRows.length} rows via Gemini Vision. Verify & click Add Rows.`;
+        renderStagingTable();
+        return;
+      } catch (err) {
+        document.getElementById("imgStatus").textContent = "⚠ Gemini error (" + err.message + "). Using OCR...";
+      }
+    }
+    document.getElementById("imgStatus").textContent = "⏳ Running OCR on screenshot...";
+    const { data: { text } } = await Tesseract.recognize(file, "eng");
+    stagingRows = parseOcrTextToRows(text);
+    if (!stagingRows.length) stagingRows = [createEmptyStagingRow()];
+    document.getElementById("imgStatus").textContent = `✔ OCR finished (${stagingRows.length} candidate rows). Verify & click Add Rows.`;
+    renderStagingTable();
+  }
+
+  function fileToBase64(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result.split(",")[1]);
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function extractScreenshotWithGemini(file, apiKey) {
+    const b64 = await fileToBase64(file);
+    const prompt = `Extract the Califonix PDI report table from this screenshot as a JSON array. Ignore Warranty lots. Keys: date, sn, product, lotType, lotId, model, colour, lotQty (number), sampleQty, aesth (number), func (number), defectDetails, remarks, result ("Pass" or "Reject"), line, leader, inspector. Return ONLY JSON array.`;
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/png", data: b64 } }] }] })
+    });
+    const json = await resp.json();
+    const raw = json.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+    return JSON.parse(raw.replace(/```json|```/g, "").trim());
+  }
+
+  function parseOcrTextToRows(text) {
+    const today = extractFormattedDate(new Date().toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" }), "");
+    const rows = [];
+    text.split("\n").map(l => l.trim()).filter(Boolean).forEach((line, idx) => {
+      if (line.toLowerCase().includes("warranty")) return;
+      const lotMatch = line.match(/\b(B[KL]A\w+)\b/i);
+      const isReject = /\breject\b/i.test(line);
+      const isPass = /\bpass\b/i.test(line);
+      if (lotMatch || isReject || isPass) {
+        const nums = line.match(/\b\d{2,4}\b/g) || [];
+        rows.push({
+          date: today, sheet: "Screenshot_" + today, rowIdx: idx, sn: rows.length + 1,
+          product: /headphone|rockerz/i.test(line) ? "Headphone" : "TWS",
+          lotType: /rework/i.test(line) ? "Rework" : "Fresh",
+          lotId: lotMatch ? lotMatch[1].toUpperCase() : "",
+          model: "", colour: "",
+          lotQty: Number(nums.find(n => Number(n) >= 50)) || 0,
+          sampleQty: "32", aesth: 0, func: 0,
+          defectDetails: line, remarks: "",
+          result: isReject ? "Reject" : (isPass ? "Pass" : "Reject"),
+          line: "", leader: "", inspector: ""
+        });
+      }
+    });
+    return rows;
+  }
+
+  function createEmptyStagingRow() {
+    return {
+      date: "11-Dec-2026", sheet: "Screenshot_" + Date.now(), rowIdx: stagingRows.length, sn: stagingRows.length + 1,
+      product: "TWS", lotType: "Fresh", lotId: "", model: "", colour: "",
+      lotQty: 0, sampleQty: "32", aesth: 0, func: 0, defectDetails: "", remarks: "",
+      result: "Reject", line: "", leader: "", inspector: ""
+    };
+  }
+
+  function addStagingRow() { stagingRows.push(createEmptyStagingRow()); renderStagingTable(); }
+
+  function renderStagingTable() {
+    document.getElementById("stagingBody").innerHTML = stagingRows.map((r, i) => `
+      <tr>
+        <td><input type="text" value="${esc(r.date)}" onchange="stagingRows[${i}].date=this.value" style="width:95px"></td>
+        <td><input type="text" value="${esc(r.sn)}" onchange="stagingRows[${i}].sn=this.value" style="width:45px"></td>
+        <td><input type="text" value="${esc(r.product)}" onchange="stagingRows[${i}].product=this.value" style="width:75px"></td>
+        <td><input type="text" value="${esc(r.lotType)}" onchange="stagingRows[${i}].lotType=this.value" style="width:65px"></td>
+        <td><input type="text" value="${esc(r.lotId)}" onchange="stagingRows[${i}].lotId=this.value" style="width:85px"></td>
+        <td><input type="text" value="${esc(r.model)}" onchange="stagingRows[${i}].model=this.value" style="width:120px"></td>
+        <td><input type="text" value="${esc(r.colour)}" onchange="stagingRows[${i}].colour=this.value" style="width:95px"></td>
+        <td><input type="number" value="${r.lotQty}" onchange="stagingRows[${i}].lotQty=Number(this.value)||0" style="width:65px"></td>
+        <td><input type="text" value="${esc(r.sampleQty)}" onchange="stagingRows[${i}].sampleQty=this.value" style="width:55px"></td>
+        <td><input type="number" value="${r.aesth}" onchange="stagingRows[${i}].aesth=Number(this.value)||0" style="width:45px"></td>
+        <td><input type="number" value="${r.func}" onchange="stagingRows[${i}].func=Number(this.value)||0" style="width:45px"></td>
+        <td><input type="text" value="${esc(r.defectDetails)}" onchange="stagingRows[${i}].defectDetails=this.value" style="width:190px"></td>
+        <td><input type="text" value="${esc(r.remarks)}" onchange="stagingRows[${i}].remarks=this.value" style="width:120px"></td>
+        <td><select onchange="stagingRows[${i}].result=this.value" style="width:75px"><option ${r.result==="Pass"?"selected":""}>Pass</option><option ${r.result==="Reject"?"selected":""}>Reject</option></select></td>
+        <td><input type="text" value="${esc(r.line)}" onchange="stagingRows[${i}].line=this.value" style="width:45px"></td>
+        <td><input type="text" value="${esc(r.leader)}" onchange="stagingRows[${i}].leader=this.value" style="width:75px"></td>
+        <td><input type="text" value="${esc(r.inspector)}" onchange="stagingRows[${i}].inspector=this.value" style="width:75px"></td>
+        <td><button class="btn btn-danger btn-sm" onclick="stagingRows.splice(${i},1);renderStagingTable()">✕</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function commitStagingToDumps() {
+    const res = addParsedRows(stagingRows, "Screenshot");
+    addVerifyLog("Screenshot", `Added ${res.addedCount} rows from screenshot`);
+    document.getElementById("screenshotStaging").classList.add("hidden");
+    stagingRows = [];
+    switchTab("rejected");
+  }
+
+  // ---- DROPDOWN HANDLERS ----
+  function onCategoryChange(uid, newCat) {
+    const item = rejectedDump.find(x => x.uid === uid);
+    if (!item) return;
+    item.category = newCat;
+    item.isSaved = false;
+    schedulePersist();
+    refreshAllViews();
+  }
+
+  function onDefectSelectChange(uid, selectEl) {
+    if (selectEl.value === "__CUSTOM__") {
+      const item = rejectedDump.find(x => x.uid === uid);
+      const val = prompt("Enter new Defect name:");
+      if (!val || !val.trim()) return renderRejectedTable();
+      const defaultCat = item ? item.category : "Functional";
+      const catInput = prompt("Which Category? Type Functional, Aesthetic, or Packing:", defaultCat);
+      const cat = ["Functional","Aesthetic","Packing"].find(c => c.toLowerCase() === String(catInput||"").trim().toLowerCase()) || defaultCat;
+      customLists.defects.push({ name: val.trim(), category: cat });
+      if (item) { item.stdDefect = val.trim(); item.isSaved = false; }
+      schedulePersist();
+      refreshAllViews();
+    } else {
+      updateRej(uid, "stdDefect", selectEl.value);
+    }
+  }
+
+  function onCauseSelectChange(uid, selectEl) {
+    if (selectEl.value === "__CUSTOM__") {
+      const val = prompt("Enter new Cause name:");
+      if (val && val.trim()) {
+        customLists.causes.push(val.trim());
+        updateRej(uid, "cause", val.trim());
+        renderRejectedTable();
+      } else {
+        renderRejectedTable();
+      }
+    } else {
+      updateRej(uid, "cause", selectEl.value);
+    }
+  }
+
+  function updateRej(uid, field, val) {
+    const item = rejectedDump.find(x => x.uid === uid);
+    if (item) {
+      item[field] = val;
+      item.isSaved = false;
+      schedulePersist();
+      refreshKPIs();
+    }
+  }
+
+  // ---- SAVE LOT ANALYSES ----
+  function saveSingleDefect(uid) {
+    const item = rejectedDump.find(x => x.uid === uid);
+    if (!item) return;
+    const key = makeLotSaveKey(item.lotId, item.date);
+    const now = new Date().toLocaleString();
+    savedAnalyses[key] = {
+      key, lotId: item.lotId, date: item.date, model: item.model,
+      category: item.category, stdDefect: item.stdDefect, cause: item.cause,
+      detectType: item.detectType, btStatus: item.btStatus, rfStatus: item.rfStatus,
+      pairingStatus: item.pairingStatus, analysis: item.analysis, savedAt: now
+    };
+    item.isSaved = true; item.savedAt = now;
+    persistWorkspaceNow();
+    refreshAllViews();
+  }
+
+  function saveAllRejectedAnalyses() {
+    rejectedDump.forEach(item => {
+      const key = makeLotSaveKey(item.lotId, item.date);
+      const now = new Date().toLocaleString();
+      savedAnalyses[key] = {
+        key, lotId: item.lotId, date: item.date, model: item.model,
+        category: item.category, stdDefect: item.stdDefect, cause: item.cause,
+        detectType: item.detectType, btStatus: item.btStatus, rfStatus: item.rfStatus,
+        pairingStatus: item.pairingStatus, analysis: item.analysis, savedAt: now
+      };
+      item.isSaved = true; item.savedAt = now;
+    });
+    persistWorkspaceNow();
+    refreshAllViews();
+    alert(`Saved ${rejectedDump.length} rejected lot analyses!`);
+  }
+
+  // ---- REPORT COMPUTATION ----
+  function buildReportModel() {
+    const rejByLot = {};
+    rejectedDump.forEach(r => { rejByLot[r.lotUid] = r; });
+
+    let totalQty = 0, passQty = 0, rejectQty = 0, nonDetRejectQty = 0;
+    const bandMap = { "0-100":{t:0,p:0,r:0}, "101-250":{t:0,p:0,r:0}, "251-500":{t:0,p:0,r:0}, "501-5000":{t:0,p:0,r:0} };
+    const modelMap = {}, lineMap = {}, floorMap = {}, dateMap = {};
+
+    const addBucket = (map, key, qty, isPass, isRej, nonDetQ) => {
+      if (!map[key]) map[key] = { key, offer:0, pass:0, reject:0, nonDet:0 };
+      map[key].offer += qty;
+      if (isPass) map[key].pass += qty;
+      if (isRej) { map[key].reject += qty; map[key].nonDet += nonDetQ; }
+    };
+
+    overallDump.forEach(lot => {
+      const q = Number(lot.lotQty) || 0;
+      const res = String(lot.result || "").toLowerCase();
+      const isPass = res === "pass";
+      const isRej = res === "reject";
+      const rejEntry = rejByLot[lot.lotUid];
+      const nonDetQ = (isRej && rejEntry && rejEntry.detectType === "Non-Detectable") ? q : 0;
+
+      totalQty += q;
+      if (isPass) passQty += q;
+      if (isRej) { rejectQty += q; nonDetRejectQty += nonDetQ; }
+
+      const band = lot.lotBand || getLotBand(q);
+      bandMap[band].t += q;
+      if (isPass) bandMap[band].p += q;
+      if (isRej) bandMap[band].r += q;
+
+      addBucket(modelMap, lot.model || "Unknown", q, isPass, isRej, nonDetQ);
+      addBucket(lineMap, lot.line || "Unassigned", q, isPass, isRej, nonDetQ);
+      addBucket(floorMap, lot.floor || getFloorFromLine(lot.line), q, isPass, isRej, nonDetQ);
+      addBucket(dateMap, lot.date || lot.sheet || "Unknown", q, isPass, isRej, nonDetQ);
+    });
+
+    const causeFuncMap = {}, defectMap = {}, catMap = {};
+    const detectTypeSummary = {
+      "Detectable": { qty:0, Functional:0, Aesthetic:0, Packing:0 },
+      "Non-Detectable": { qty:0, Functional:0, Aesthetic:0, Packing:0 }
+    };
+
+    rejectedDump.forEach(r => {
+      const q = Number(r.lotQty) || 0;
+      const isNonDet = r.detectType === "Non-Detectable";
+      const dtKey = isNonDet ? "Non-Detectable" : "Detectable";
+      const cat = ["Functional","Aesthetic","Packing"].includes(r.category) ? r.category : "Aesthetic";
+
+      if (cat === "Functional") {
+        const c = r.cause || "Other";
+        if (!causeFuncMap[c]) causeFuncMap[c] = { key:c, qty:0, det:0, nonDet:0, count:0 };
+        causeFuncMap[c].qty += q;
+        causeFuncMap[c].count += 1;
+        if (isNonDet) causeFuncMap[c].nonDet += q; else causeFuncMap[c].det += q;
+      }
+
+      const d = r.stdDefect || "Other";
+      if (!defectMap[d]) defectMap[d] = { key:d, category:cat, qty:0, det:0, nonDet:0, count:0 };
+      defectMap[d].qty += q;
+      defectMap[d].count += 1;
+      if (isNonDet) defectMap[d].nonDet += q; else defectMap[d].det += q;
+
+      if (!catMap[cat]) catMap[cat] = { key:cat, qty:0, det:0, nonDet:0, count:0 };
+      catMap[cat].qty += q;
+      catMap[cat].count += 1;
+      if (isNonDet) catMap[cat].nonDet += q; else catMap[cat].det += q;
+
+      detectTypeSummary[dtKey].qty += q;
+      detectTypeSummary[dtKey][cat] += q;
+    });
+
+    const sortPareto = (mapObj) => {
+      const arr = Object.values(mapObj).sort((a,b) => b.qty - a.qty);
+      const sum = arr.reduce((s, x) => s + x.qty, 0);
+      let cum = 0;
+      return {
+        rows: arr.map(x => {
+          const pct = sum ? (x.qty / sum) * 100 : 0;
+          cum += pct;
+          return { ...x, pct, cum };
+        }),
+        total: sum
+      };
+    };
+
+    return {
+      summary: {
+        totalQty, passQty, rejectQty,
+        actualPassPct: totalQty ? (passQty / totalQty) * 100 : 0,
+        nonDetRejectQty,
+        passIfNonDet: passQty + nonDetRejectQty,
+        passPctIfNonDet: totalQty ? ((passQty + nonDetRejectQty) / totalQty) * 100 : 0,
+        rejectPct: totalQty ? (rejectQty / totalQty) * 100 : 0,
+        detRejectQty: rejectQty - nonDetRejectQty
+      },
+      bands: bandMap,
+      models: Object.values(modelMap).sort((a,b) => b.offer - a.offer),
+      lines: Object.values(lineMap).sort((a,b) => (parseInt(a.key)||999) - (parseInt(b.key)||999)),
+      floors: Object.values(floorMap).sort((a,b) => b.offer - a.offer),
+      dates: Object.values(dateMap),
+      causesFunc: sortPareto(causeFuncMap),
+      defects: sortPareto(defectMap),
+      categories: sortPareto(catMap),
+      detectTypes: detectTypeSummary
+    };
+  }
+
+  function renderReportPreview() {
+    const r = buildReportModel();
+    const s = r.summary;
+    const fmt = n => Math.round(n).toLocaleString();
+    const pct = n => n.toFixed(1) + "%";
+
+    const renderDimTable = (title, colName, rows) => `
+      <div class="report-section">
+        <h3>${title}</h3>
+        <div class="table-wrap" style="max-height:300px;">
+          <table>
+            <thead><tr><th>${colName}</th><th>Offer Qty</th><th>Pass Qty</th><th>Reject Qty</th><th>Pass Rate%</th><th>Non-Det Rej</th><th>Pass % if Non-Det</th></tr></thead>
+            <tbody>
+              ${rows.map(x => `<tr>
+                <td>${esc(x.key)}</td><td>${fmt(x.offer)}</td><td>${fmt(x.pass)}</td><td>${fmt(x.reject)}</td>
+                <td>${pct(x.offer ? (x.pass/x.offer)*100 : 0)}</td><td>${fmt(x.nonDet)}</td>
+                <td>${pct(x.offer ? ((x.pass+x.nonDet)/x.offer)*100 : 0)}</td>
+              </tr>`).join("")}
+              <tr class="total-row">
+                <td>Total</td><td>${fmt(s.totalQty)}</td><td>${fmt(s.passQty)}</td><td>${fmt(s.rejectQty)}</td>
+                <td>${pct(s.actualPassPct)}</td><td>${fmt(s.nonDetRejectQty)}</td><td>${pct(s.passPctIfNonDet)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+
+    const renderParetoTable = (title, colName, pareto, showCat = false) => `
+      <div class="report-section">
+        <h3>${title}</h3>
+        <div class="table-wrap" style="max-height:320px;">
+          <table>
+            <thead><tr><th>${colName}</th>${showCat ? "<th>Category</th>" : ""}<th>Lots</th><th>Rejected Qty</th><th>% of Rej</th><th>Cum %</th><th>Detectable</th><th>Non-Detectable</th></tr></thead>
+            <tbody>
+              ${pareto.rows.map(x => `<tr>
+                <td>${esc(x.key)}</td>
+                ${showCat ? `<td><span class="badge cat-${esc(x.category)}">${esc(x.category)}</span></td>` : ""}
+                <td>${x.count}</td><td>${fmt(x.qty)}</td><td>${pct(x.pct)}</td><td>${pct(x.cum)}</td>
+                <td>${fmt(x.det)}</td><td>${fmt(x.nonDet)}</td>
+              </tr>`).join("")}
+              <tr class="total-row">
+                <td>Total</td>${showCat ? "<td></td>" : ""}<td>${pareto.rows.reduce((a,b)=>a+b.count,0)}</td>
+                <td>${fmt(pareto.total)}</td><td>100.0%</td><td></td>
+                <td>${fmt(pareto.rows.reduce((a,b)=>a+b.det,0))}</td>
+                <td>${fmt(pareto.rows.reduce((a,b)=>a+b.nonDet,0))}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+
+    const dtTot = r.detectTypes["Detectable"].qty + r.detectTypes["Non-Detectable"].qty;
+
+    document.getElementById("reportPreviewArea").innerHTML = `
+      <div class="report-section" style="margin-bottom:16px;">
+        <h3>1. SUMMARY</h3>
+        <table>
+          <thead><tr><th>Lot Qty</th><th>Pass Qty</th><th>Reject Qty</th><th>Actual Pass %</th><th>Non-Detectable Reject Qty</th><th>Pass Qty if Non-Det = Pass</th><th>Pass % if Non-Det = Pass</th><th>Reject % (actual)</th><th>Detectable Reject Qty</th></tr></thead>
+          <tbody><tr class="total-row">
+            <td>${fmt(s.totalQty)}</td><td>${fmt(s.passQty)}</td><td>${fmt(s.rejectQty)}</td><td>${pct(s.actualPassPct)}</td>
+            <td>${fmt(s.nonDetRejectQty)}</td><td>${fmt(s.passIfNonDet)}</td><td>${pct(s.passPctIfNonDet)}</td>
+            <td>${pct(s.rejectPct)}</td><td>${fmt(s.detRejectQty)}</td>
+          </tr></tbody>
+        </table>
+      </div>
+
+      <div class="report-grid">
+        <div class="report-section">
+          <h3>2. PDI PASS RATE (Lot Size Band)</h3>
+          <table>
+            <thead><tr><th>Lot Size Band</th><th>Total Qty</th><th>Pass Qty</th><th>Reject Qty</th><th>Qty Pass %</th></tr></thead>
+            <tbody>
+              ${Object.entries(r.bands).map(([k,v]) => `<tr><td>${k}</td><td>${fmt(v.t)}</td><td>${fmt(v.p)}</td><td>${fmt(v.r)}</td><td>${pct(v.t?(v.p/v.t)*100:0)}</td></tr>`).join("")}
+              <tr class="total-row"><td>Total</td><td>${fmt(s.totalQty)}</td><td>${fmt(s.passQty)}</td><td>${fmt(s.rejectQty)}</td><td>${pct(s.actualPassPct)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="report-section">
+          <h3>10. DETECTABLE vs NON-DETECTABLE (Rejected Qty)</h3>
+          <table>
+            <thead><tr><th>Type</th><th>Rejected Qty</th><th>% of Rejected Qty</th><th>Functional</th><th>Aesthetic</th><th>Packing</th></tr></thead>
+            <tbody>
+              ${["Detectable","Non-Detectable"].map(k => {
+                const v = r.detectTypes[k];
+                return `<tr><td>${k}</td><td>${fmt(v.qty)}</td><td>${pct(dtTot?(v.qty/dtTot)*100:0)}</td><td>${fmt(v.Functional)}</td><td>${fmt(v.Aesthetic)}</td><td>${fmt(v.Packing)}</td></tr>`;
+              }).join("")}
+              <tr class="total-row">
+                <td>Total</td><td>${fmt(dtTot)}</td><td>100.0%</td>
+                <td>${fmt(r.detectTypes.Detectable.Functional + r.detectTypes["Non-Detectable"].Functional)}</td>
+                <td>${fmt(r.detectTypes.Detectable.Aesthetic + r.detectTypes["Non-Detectable"].Aesthetic)}</td>
+                <td>${fmt(r.detectTypes.Detectable.Packing + r.detectTypes["Non-Detectable"].Packing)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        ${renderDimTable("3. MODEL WISE", "Model", r.models)}
+        ${renderDimTable("4. LINE WISE", "Line", r.lines)}
+        ${renderDimTable("5. FLOOR WISE", "Floor", r.floors)}
+        ${renderDimTable("6. DATE WISE", "Date", r.dates)}
+        ${renderParetoTable("7. CAUSE WISE (Functional)", "Cause", r.causesFunc)}
+        ${renderParetoTable("8. DEFECT WISE", "Defect", r.defects, true)}
+        ${renderParetoTable("9. DEFECT CATEGORY WISE (Functional / Aesthetic / Packing)", "Category", r.categories)}
+      </div>
+    `;
+  }
+
+  // ---- TABLE RENDERING ----
+  function refreshAllViews() {
+    refreshKPIs();
+    renderRejectedTable();
+    renderOverallTable();
+    renderSavedTable();
+    renderVerificationViews();
+    if (document.getElementById("tab-report").classList.contains("active")) renderReportPreview();
+  }
+
+  function refreshKPIs() {
+    const r = buildReportModel();
+    const s = r.summary;
+    const savedCount = Object.keys(savedAnalyses).length;
+    const uniqueDates = new Set(overallDump.map(x => x.date).filter(Boolean));
+
+    document.getElementById("kpiLots").textContent = overallDump.length;
+    document.getElementById("kpiQty").textContent = s.totalQty.toLocaleString();
+    document.getElementById("kpiPassQty").textContent = s.passQty.toLocaleString();
+    document.getElementById("kpiRejQty").textContent = s.rejectQty.toLocaleString();
+    document.getElementById("kpiQtyYield").textContent = s.actualPassPct.toFixed(1) + "%";
+    document.getElementById("kpiNonDetQty").textContent = s.nonDetRejectQty.toLocaleString();
+    document.getElementById("kpiNonDetPassPct").textContent = s.passPctIfNonDet.toFixed(1) + "%";
+    document.getElementById("kpiSaved").textContent = savedCount;
+
+    document.getElementById("rejBadge").textContent = rejectedDump.length;
+    document.getElementById("allBadge").textContent = overallDump.length;
+    document.getElementById("savedBadge").textContent = savedCount;
+    document.getElementById("logBadge").textContent = verifyLogs.length;
+    document.getElementById("uploadedDatesPill").textContent = `Verified Dates: ${uniqueDates.size}`;
+  }
+
+  function renderVerificationViews() {
+    const byDate = {};
+    overallDump.forEach(lot => {
+      const d = lot.date || "Unknown";
+      if (!byDate[d]) byDate[d] = { date: d, iso: toIsoDateStr(d), lots: 0, offer: 0, pass: 0, reject: 0 };
+      byDate[d].lots++;
+      byDate[d].offer += Number(lot.lotQty) || 0;
+      if (String(lot.result || "").toLowerCase() === "pass") byDate[d].pass += Number(lot.lotQty) || 0;
+      if (String(lot.result || "").toLowerCase() === "reject") byDate[d].reject += Number(lot.lotQty) || 0;
+    });
+
+    const rows = Object.values(byDate).sort((a, b) => a.iso.localeCompare(b.iso));
+    document.getElementById("verifiedDatesBody").innerHTML = rows.map(x => {
+      const locked = x.iso && verifiedUntilIso && x.iso <= verifiedUntilIso;
+      return `<tr>
+        <td><strong>${esc(x.date)}</strong></td><td>${x.lots}</td>
+        <td>${x.offer.toLocaleString()}</td><td>${x.pass.toLocaleString()}</td><td>${x.reject.toLocaleString()}</td>
+        <td><span class="badge ${locked ? 'badge-saved' : 'badge-pass'}">${locked ? '🔒 Verified & Locked' : '✔ Active'}</span></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--muted);">No dates uploaded yet.</td></tr>`;
+
+    document.getElementById("verifyLogBody").innerHTML = verifyLogs.map(l => `
+      <tr>
+        <td style="white-space:nowrap;">${esc(l.time)}</td>
+        <td><strong>${esc(l.source)}</strong></td>
+        <td>${esc(l.message)}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="3" style="text-align:center; padding:18px; color:var(--muted);">No activity yet.</td></tr>`;
+  }
+
+  function buildDefectDropdownHtml(selectedDefect, activeCategory) {
+    const catsOrder = [activeCategory, ...["Functional","Aesthetic","Packing"].filter(c => c !== activeCategory)];
+    const customNames = (customLists.defects || []).map(d => d.name);
+
+    const groups = catsOrder.map(cat => {
+      const list = DEFECT_GROUPS[cat] || [];
+      return `
+        <optgroup label="${cat} Defects">
+          ${list.map(d => `<option value="${esc(d)}" ${selectedDefect === d ? "selected" : ""}>${esc(d)}</option>`).join("")}
+        </optgroup>
+      `;
+    }).join("");
+
+    const customGroup = customNames.length ? `
+      <optgroup label="Custom Defects">
+        ${customNames.map(d => `<option value="${esc(d)}" ${selectedDefect === d ? "selected" : ""}>${esc(d)}</option>`).join("")}
+      </optgroup>` : "";
+
+    return groups + customGroup + `<option value="__CUSTOM__">+ Add Custom Defect...</option>`;
+  }
+
+  function renderRejectedTable() {
+    const q = document.getElementById("rejSearch").value.toLowerCase();
+    const cf = document.getElementById("rejCatFilter").value;
+    const tf = document.getElementById("rejTypeFilter").value;
+    const causes = getCausesList();
+
+    const filtered = rejectedDump.filter(r => {
+      if (cf && r.category !== cf) return false;
+      if (tf && r.detectType !== tf) return false;
+      if (!q) return true;
+      return [r.date, r.lotId, r.model, r.defectDetails, r.remarks, r.stdDefect, r.cause, r.analysis].some(v => String(v || "").toLowerCase().includes(q));
+    });
+
+    document.getElementById("rejectedBody").innerHTML = filtered.map(r => `
+      <tr>
+        <td><strong>${esc(r.date)}</strong><br><span class="status-msg">${esc(r.sheet)}</span></td>
+        <td><strong>${esc(r.lotId)}</strong><br><span class="status-msg">SN ${esc(r.sn)}</span></td>
+        <td>${esc(r.model)}<br><span class="status-msg">${esc(r.colour)}</span></td>
+        <td><strong>${esc(r.lotQty)}</strong></td>
+        <td>${esc(r.sampleQty)}</td>
+        <td>L-${esc(r.line)}<br><span class="status-msg">${esc(r.floor)}</span></td>
+        <td><div class="readonly-box">${esc(r.defectDetails)}</div></td>
+        <td><div class="readonly-box">${esc(r.remarks || "-")}</div></td>
+        <td>
+          <select onchange="onCategoryChange('${r.uid}', this.value)">
+            ${["Functional","Aesthetic","Packing"].map(c => `<option ${r.category===c?"selected":""}>${c}</option>`).join("")}
+          </select>
+          <span class="badge cat-${esc(r.category)}" style="margin-top:4px;">${esc(r.category)}</span>
+        </td>
+        <td>
+          <select onchange="onDefectSelectChange('${r.uid}', this)">
+            ${buildDefectDropdownHtml(r.stdDefect, r.category)}
+          </select>
+        </td>
+        <td>
+          <select onchange="onCauseSelectChange('${r.uid}', this)">
+            ${causes.map(c => `<option value="${esc(c)}" ${r.cause===c?"selected":""}>${esc(c)}</option>`).join("")}
+            <option value="__CUSTOM__">+ Add Custom Cause...</option>
+          </select>
+        </td>
+        <td>
+          <select onchange="updateRej('${r.uid}','detectType',this.value)">
+            <option ${r.detectType==="Detectable"?"selected":""}>Detectable</option>
+            <option ${r.detectType==="Non-Detectable"?"selected":""}>Non-Detectable</option>
+          </select>
+        </td>
+        <td><select onchange="updateRej('${r.uid}','btStatus',this.value)">${["OK","NG","N/A"].map(v => `<option ${r.btStatus===v?"selected":""}>${v}</option>`).join("")}</select></td>
+        <td><select onchange="updateRej('${r.uid}','rfStatus',this.value)">${["OK","NG","N/A"].map(v => `<option ${r.rfStatus===v?"selected":""}>${v}</option>`).join("")}</select></td>
+        <td><select onchange="updateRej('${r.uid}','pairingStatus',this.value)">${["OK","NG","N/A"].map(v => `<option ${r.pairingStatus===v?"selected":""}>${v}</option>`).join("")}</select></td>
+        <td><textarea placeholder="Enter analysis..." oninput="updateRej('${r.uid}','analysis',this.value)">${esc(r.analysis)}</textarea></td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="saveSingleDefect('${r.uid}')">💾 Save</button>
+          ${r.isSaved ? `<div class="badge badge-saved" style="margin-top:4px;">Saved ✓</div>` : ""}
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="17" style="text-align:center; padding:24px; color:var(--muted);">No rejected lots loaded yet. Upload an Excel report, .eml file, or sync mail feed above.</td></tr>`;
+  }
+
+  function renderOverallTable() {
+    const q = document.getElementById("allSearch").value.toLowerCase();
+    const rf = document.getElementById("allResultFilter").value.toLowerCase();
+    const filtered = overallDump.filter(r => {
+      if (rf && r.result.toLowerCase() !== rf) return false;
+      if (!q) return true;
+      return [r.date, r.sheet, r.lotId, r.model, r.po, r.defectDetails, r.remarks, r.line, r.floor].some(v => String(v || "").toLowerCase().includes(q));
+    });
+    document.getElementById("overallBody").innerHTML = filtered.map(r => `
+      <tr>
+        <td>${esc(r.date)}</td><td>${esc(r.sheet)}</td><td>${esc(r.sn)}</td><td>${esc(r.product)}</td><td>${esc(r.lotType)}</td>
+        <td>${esc(r.po)}</td><td><strong>${esc(r.lotId)}</strong></td><td>${esc(r.model)}</td><td>${esc(r.colour)}</td>
+        <td>${esc(r.lotQty)}</td><td>${esc(r.lotBand)}</td><td>${esc(r.sampleQty)}</td><td>${esc(r.aesth)}</td><td>${esc(r.func)}</td>
+        <td>${esc(r.defectDetails)}</td><td>${esc(r.remarks)}</td>
+        <td><span class="badge ${r.result.toLowerCase()==='reject'?'badge-reject':'badge-pass'}">${esc(r.result)}</span></td>
+        <td>${esc(r.line)}</td><td>${esc(r.floor)}</td><td>${esc(r.leader)}</td><td>${esc(r.inspector)}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="21" style="text-align:center; padding:24px; color:var(--muted);">No PDI data loaded yet.</td></tr>`;
+  }
+
+  function renderSavedTable() {
+    const q = document.getElementById("savedSearch").value.toLowerCase();
+    const list = Object.values(savedAnalyses).filter(s =>
+      !q || [s.lotId, s.model, s.stdDefect, s.cause, s.analysis].some(v => String(v || "").toLowerCase().includes(q))
+    );
+    document.getElementById("savedBody").innerHTML = list.map(s => `
+      <tr>
+        <td>${esc(s.savedAt)}</td><td><strong>${esc(s.lotId)}</strong></td><td>${esc(s.model)}</td>
+        <td>${esc(s.category)}</td><td>${esc(s.stdDefect)}</td><td>${esc(s.cause)}</td>
+        <td>${esc(s.detectType)}</td><td>${esc(s.btStatus)}</td><td>${esc(s.rfStatus)}</td><td>${esc(s.pairingStatus)}</td>
+        <td>${esc(s.analysis)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteSaved('${esc(s.key)}')">Delete</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--muted);">No saved analyses yet.</td></tr>`;
+  }
+
+  function deleteSaved(key) {
+    delete savedAnalyses[key];
+    persistWorkspaceNow();
+    refreshAllViews();
+  }
+
+  function clearSavedStore() {
+    if (!confirm("Delete all saved lot analyses from Knowledge Base?")) return;
+    savedAnalyses = {};
+    persistWorkspaceNow();
+    refreshAllViews();
+  }
+
+  function clearCurrentData() {
+    if (!confirm("Clear currently uploaded Overall & Rejected tables? (Your Saved Knowledge Base will remain safe.)")) return;
+    overallDump = []; rejectedDump = [];
+    document.getElementById("excelStatus").textContent = "";
+    document.getElementById("imgStatus").textContent = "";
+    document.getElementById("sheetBreakdownBox").classList.add("hidden");
+    addVerifyLog("System", "Cleared current uploaded Overall & Rejected tables");
+    persistWorkspaceNow();
+    refreshAllViews();
+  }
+
+  // ---- BACKUP / RESTORE / GITHUB GIST SYNC ----
+  function exportFullWorkspaceBackup() {
+    const payload = { version: 2, exportedAt: new Date().toISOString(), verifiedUntilIso, overallDump, rejectedDump, savedAnalyses, customLists };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+    a.download = `Califonix_PDI_Workspace_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  function restoreWorkspaceBackup(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (Array.isArray(data.overallDump)) overallDump = data.overallDump;
+        if (Array.isArray(data.rejectedDump)) rejectedDump = data.rejectedDump;
+        if (data.savedAnalyses) savedAnalyses = data.savedAnalyses;
+        if (data.customLists) customLists = data.customLists;
+        if (data.verifiedUntilIso) {
+          verifiedUntilIso = data.verifiedUntilIso;
+          document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
+        }
+        addVerifyLog("Restore JSON", `Restored ${overallDump.length} lots from backup`);
+        await persistWorkspaceNow();
+        refreshAllViews();
+        alert(`Restored ${overallDump.length} lots and ${rejectedDump.length} rejected entries!`);
+      } catch (err) {
+        alert("Invalid JSON backup file.");
+      }
+      document.getElementById("restoreInput").value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function openSyncModal() { document.getElementById("syncModal").classList.remove("hidden"); }
+  function closeSyncModal() { document.getElementById("syncModal").classList.add("hidden"); }
+
+  async function pushToGist() {
+    const token = document.getElementById("ghToken").value.trim();
+    const gistId = document.getElementById("ghGistId").value.trim();
+    if (!token) return alert("Enter your GitHub Personal Access Token first.");
+    localStorage.setItem(GH_TOKEN_KEY, token);
+
+    const status = document.getElementById("syncStatus");
+    status.textContent = "⏳ Pushing workspace to GitHub Gist...";
+    const body = {
+      description: "Califonix PDI Analyzer Workspace Backup",
+      public: false,
+      files: { "pdi_workspace.json": { content: JSON.stringify({ verifiedUntilIso, overallDump, rejectedDump, savedAnalyses, customLists }) } }
+    };
+
+    try {
+      const url = gistId ? `https://api.github.com/gists/${gistId}` : "https://api.github.com/gists";
+      const resp = await fetch(url, {
+        method: gistId ? "PATCH" : "POST",
+        headers: { "Authorization": `token ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.message || "GitHub API Error");
+      document.getElementById("ghGistId").value = json.id;
+      localStorage.setItem(GH_GIST_KEY, json.id);
+      status.textContent = `✔ Synced to Gist ID: ${json.id} at ${new Date().toLocaleTimeString()}`;
+    } catch (err) {
+      status.textContent = "❌ Error: " + err.message;
+    }
+  }
+
+  async function pullFromGist() {
+    const token = document.getElementById("ghToken").value.trim();
+    const gistId = document.getElementById("ghGistId").value.trim();
+    if (!gistId) return alert("Enter the Gist ID to pull from.");
+    localStorage.setItem(GH_TOKEN_KEY, token);
+    localStorage.setItem(GH_GIST_KEY, gistId);
+
+    const status = document.getElementById("syncStatus");
+    status.textContent = "⏳ Pulling workspace from GitHub Gist...";
+    try {
+      const headers = token ? { "Authorization": `token ${token}` } : {};
+      const resp = await fetch(`https://api.github.com/gists/${gistId}`, { headers });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.message || "GitHub API Error");
+      const fileObj = json.files["pdi_workspace.json"];
+      if (!fileObj) throw new Error("pdi_workspace.json not found in this Gist");
+      const content = fileObj.truncated ? await (await fetch(fileObj.raw_url)).text() : fileObj.content;
+      const data = JSON.parse(content);
+      overallDump = data.overallDump || [];
+      rejectedDump = data.rejectedDump || [];
+      savedAnalyses = data.savedAnalyses || {};
+      customLists = data.customLists || { defects: [], causes: [] };
+      if (data.verifiedUntilIso) {
+        verifiedUntilIso = data.verifiedUntilIso;
+        document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
+      }
+      await persistWorkspaceNow();
+      refreshAllViews();
+      status.textContent = `✔ Pulled ${overallDump.length} lots at ${new Date().toLocaleTimeString()}`;
+    } catch (err) {
+      status.textContent = "❌ Error: " + err.message;
+    }
+  }
+
+  // ---- EXPORTS ----
+  function exportTwoDumps() {
+    if (!overallDump.length && !rejectedDump.length) return alert("Upload a file or screenshot first.");
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.json_to_sheet(overallDump.map(r => ({
+      "Date": r.date, "Sheet": r.sheet, "SN": r.sn, "Product": r.product, "Lot Type": r.lotType,
+      "PO Number": r.po, "Naavik Lot ID": r.lotId, "Model": r.model, "Colour": r.colour,
+      "Lot Qty": r.lotQty, "Lot Size Band": r.lotBand, "Sample Qty": r.sampleQty,
+      "Aesthetic Defect": r.aesth, "Function Defect": r.func, "Defect Details": r.defectDetails,
+      "Remarks": r.remarks, "Result": r.result, "Line": r.line, "Floor": r.floor, "Leader": r.leader, "Inspected By": r.inspector
+    })));
+    const ws2 = XLSX.utils.json_to_sheet(rejectedDump.map(r => ({
+      "Date": r.date, "Sheet": r.sheet, "Naavik Lot ID": r.lotId, "Model": r.model, "Colour": r.colour,
+      "Lot Qty": r.lotQty, "Sample Qty": r.sampleQty, "Line": r.line, "Floor": r.floor,
+      "Lot Defect Details (Original)": r.defectDetails, "Remarks (Original)": r.remarks,
+      "Category": r.category, "Defect": r.stdDefect, "Cause": r.cause,
+      "Type": r.detectType, "BT Status": r.btStatus, "RF Status": r.rfStatus, "Pairing Status": r.pairingStatus,
+      "Analysis": r.analysis, "Saved": r.isSaved ? "Yes" : "No", "Saved At": r.savedAt
+    })));
+    XLSX.utils.book_append_sheet(wb, ws1, "Overall_PDI_Dump");
+    XLSX.utils.book_append_sheet(wb, ws2, "Rejected_Lot_Analysis_Dump");
+    XLSX.writeFile(wb, `Califonix_PDI_Dumps_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  function exportFormattedReport() {
+    if (!overallDump.length) return alert("Upload a file or screenshot first.");
+    const r = buildReportModel();
+    const s = r.summary;
+    const aoa = [];
+    const pStr = v => v.toFixed(1) + "%";
+
+    aoa.push(["PDI ANALYSIS REPORT"]);
+    aoa.push([]);
+    aoa.push(["1. SUMMARY"]);
+    aoa.push(["Lot Qty", "Pass Qty", "Reject Qty", "Actual Pass %", "Non-Detectable Reject Qty", "Pass Qty if Non-Det = Pass", "Pass % if Non-Det = Pass", "Reject % (actual)", "Detectable Reject Qty (remaining)"]);
+    aoa.push([s.totalQty, s.passQty, s.rejectQty, pStr(s.actualPassPct), s.nonDetRejectQty, s.passIfNonDet, pStr(s.passPctIfNonDet), pStr(s.rejectPct), s.detRejectQty]);
+    aoa.push([]);
+
+    aoa.push(["2. PDI PASS RATE"]);
+    aoa.push(["Lot Size Band (pcs)", "Total Qty (pcs)", "Pass Qty (pcs)", "Reject Qty (pcs)", "Qty Pass %"]);
+    Object.entries(r.bands).forEach(([k, v]) => aoa.push([k, v.t, v.p, v.r, pStr(v.t ? (v.p/v.t)*100 : 0)]));
+    aoa.push(["Total", s.totalQty, s.passQty, s.rejectQty, pStr(s.actualPassPct)]);
+    aoa.push([]);
+
+    const pushDim = (title, colName, rows) => {
+      aoa.push([title]);
+      aoa.push([colName, "Offer Qty", "Pass Qty", "Reject Qty", "Pass Rate%", "Non-Detectable Reject Qty (pcs)", "Qty Pass % if Non-Det = Pass"]);
+      rows.forEach(x => aoa.push([x.key, x.offer, x.pass, x.reject, pStr(x.offer?(x.pass/x.offer)*100:0), x.nonDet, pStr(x.offer?((x.pass+x.nonDet)/x.offer)*100:0)]));
+      aoa.push(["Total", s.totalQty, s.passQty, s.rejectQty, pStr(s.actualPassPct), s.nonDetRejectQty, pStr(s.passPctIfNonDet)]);
+      aoa.push([]);
+    };
+
+    pushDim("3. MODEL WISE", "Model", r.models);
+    pushDim("4. LINE WISE", "Line", r.lines);
+    pushDim("5. FLOOR WISE", "Floor", r.floors);
+    pushDim("6. DATE WISE", "Date", r.dates);
+
+    const pushPareto = (title, colName, pareto, includeCat = false) => {
+      aoa.push([title]);
+      aoa.push(includeCat ? [colName, "Category", "Rejected Qty (pcs)", "% of Rejected Qty", "Cumulative %", "Detectable Qty", "Non-Detectable Qty"]
+                           : [colName, "Rejected Qty (pcs)", "% of Rejected Qty", "Cumulative %", "Detectable Qty", "Non-Detectable Qty"]);
+      pareto.rows.forEach(x => aoa.push(includeCat ? [x.key, x.category, x.qty, pStr(x.pct), pStr(x.cum), x.det, x.nonDet]
+                                                   : [x.key, x.qty, pStr(x.pct), pStr(x.cum), x.det, x.nonDet]));
+      aoa.push(includeCat ? ["Total", "", pareto.total, "100.0%", "", pareto.rows.reduce((a,b)=>a+b.det,0), pareto.rows.reduce((a,b)=>a+b.nonDet,0)]
+                          : ["Total", pareto.total, "100.0%", "", pareto.rows.reduce((a,b)=>a+b.det,0), pareto.rows.reduce((a,b)=>a+b.nonDet,0)]);
+      aoa.push([]);
+    };
+
+    pushPareto("7. CAUSE WISE (Functional)", "Cause", r.causesFunc);
+    pushPareto("8. DEFECT WISE", "Defect", r.defects, true);
+    pushPareto("9. DEFECT CATEGORY WISE (Functional / Aesthetic / Packing)", "Category", r.categories);
+
+    const dtTot = r.detectTypes.Detectable.qty + r.detectTypes["Non-Detectable"].qty;
+    aoa.push(["10. DETECTABLE vs NON-DETECTABLE (rejected qty)"]);
+    aoa.push(["Type", "Rejected Qty (pcs)", "% of Rejected Qty", "Functional Qty", "Aesthetic Qty", "Packing Qty"]);
+    ["Detectable", "Non-Detectable"].forEach(k => {
+      const v = r.detectTypes[k];
+      aoa.push([k, v.qty, pStr(dtTot?(v.qty/dtTot)*100:0), v.Functional, v.Aesthetic, v.Packing]);
+    });
+    aoa.push(["Total", dtTot, "100.0%",
+      r.detectTypes.Detectable.Functional + r.detectTypes["Non-Detectable"].Functional,
+      r.detectTypes.Detectable.Aesthetic + r.detectTypes["Non-Detectable"].Aesthetic,
+      r.detectTypes.Detectable.Packing + r.detectTypes["Non-Detectable"].Packing]);
+    aoa.push([]);
+
+    aoa.push(["12. RAW DATA"]);
+    aoa.push(["Naavik Lot ID", "Model", "Colour", "Lot Qty (pcs)", "Result", "Category", "Defect", "Cause", "Line (L/N)", "Date", "Detectable / Non-Detectable", "Floor", "Lot Size Band", "BT Status", "RF Status", "Pairing Status", "Defect Details", "Remarks", "Analysis"]);
+    overallDump.forEach(lot => {
+      const rr = rejectedDump.find(x => x.lotUid === lot.lotUid);
+      if (!rr) {
+        aoa.push([lot.lotId, lot.model, lot.colour, lot.lotQty, lot.result, "", "", "", lot.line, lot.date, "", lot.floor, lot.lotBand, "", "", "", lot.defectDetails, lot.remarks, ""]);
+      } else {
+        aoa.push([rr.lotId, rr.model, rr.colour, rr.lotQty, "Reject", rr.category, rr.stdDefect, rr.cause, rr.line, rr.date, rr.detectType, rr.floor, rr.lotBand, rr.btStatus, rr.rfStatus, rr.pairingStatus, rr.defectDetails, rr.remarks, rr.analysis]);
+      }
+    });
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    XLSX.utils.book_append_sheet(wb, ws, "PDI_Analysis_Report");
+    XLSX.writeFile(wb, `PDI_Analysis_Report_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  function exportSavedJson() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(savedAnalyses, null, 2)], { type: "application/json" }));
+    a.download = "saved_lot_analyses.json";
+    a.click();
+  }
+
+  function esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  window.addEventListener("DOMContentLoaded", initWorkspace);
+</script>
+</body>
+</html>
