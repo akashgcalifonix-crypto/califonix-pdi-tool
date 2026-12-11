@@ -24,14 +24,14 @@
     header {
       background: linear-gradient(135deg, #0f172a, #1e3a8a);
       color: #fff;
-      padding: 14px 22px;
+      padding: 14px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
     }
-    header h1 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     header p { margin: 4px 0 0; font-size: 12px; color: #cbd5e1; }
     .save-pill {
       font-size: 11px;
@@ -42,21 +42,21 @@
       border-radius: 999px;
       font-weight: 600;
     }
-    .container { max-width: 1600px; margin: 18px auto; padding: 0 16px 40px; }
+    .container { max-width: 1600px; margin: 14px auto; padding: 0 12px 40px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
-    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     @media (max-width: 900px) { .upload-grid { grid-template-columns: 1fr; } }
     .drop-zone {
       border: 2px dashed #94a3b8;
       border-radius: 10px;
-      padding: 18px;
+      padding: 16px;
       text-align: center;
       background: #f8fafc;
       cursor: pointer;
@@ -66,7 +66,7 @@
     .btn {
       border: none;
       border-radius: 6px;
-      padding: 7px 12px;
+      padding: 7px 11px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -84,19 +84,19 @@
     .btn-sm { padding: 5px 9px; font-size: 11.5px; }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
     .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
-    .kpi .value { font-size: 20px; font-weight: 700; margin-top: 3px; }
+    .kpi .value { font-size: 19px; font-weight: 700; margin-top: 3px; }
     .tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--border); margin-bottom: 14px; flex-wrap: wrap; }
     .tab {
-      padding: 10px 15px;
+      padding: 9px 13px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 13px;
+      font-size: 12.5px;
       border-bottom: 3px solid transparent;
       margin-bottom: -2px;
       color: var(--muted);
@@ -104,7 +104,7 @@
     .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
-    .table-wrap { overflow-x: auto; max-height: 620px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-height: 620px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { border-bottom: 1px solid var(--border); border-right: 1px solid #eef2f7; padding: 6px 8px; text-align: left; vertical-align: top; }
     th { background: #f1f5f9; position: sticky; top: 0; z-index: 2; font-weight: 700; white-space: nowrap; }
@@ -151,14 +151,6 @@
       gap: 10px;
       font-size: 12.5px;
     }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
-      display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px;
-    }
-    .modal {
-      background: #fff; border-radius: 10px; padding: 20px; max-width: 520px; width: 100%;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -168,18 +160,17 @@
   <div>
     <h1>
       Califonix PDI Analyzer & Report Generator
-      <span class="save-pill" id="persistPill">🟢 Auto-Save Ready</span>
+      <span class="save-pill" id="persistPill">⏳ Connecting Cloud...</span>
     </h1>
-    <p>Auto-Mail Feed + Manual Excel / .eml / Screenshot • Verified Date Guard • Warranty Excluded</p>
+    <p>Shared Cloud Workspace (Mobile + PC) • Auto-Mail Feed • Verified Date Guard • Warranty Excluded</p>
   </div>
   <div style="display:flex; gap:7px; flex-wrap:wrap;">
-    <button class="btn btn-primary" onclick="pullAutoMailFeed(true)">🔄 Sync Mail Feed</button>
+    <button class="btn btn-primary" onclick="refreshFromCloudAndMail()">🔄 Refresh Cloud & Mail</button>
     <button class="btn btn-success" onclick="exportTwoDumps()">⬇ Export 2 Dumps (.xlsx)</button>
     <button class="btn btn-purple" onclick="exportFormattedReport()">📊 Export Analysis Report (.xlsx)</button>
     <button class="btn btn-dark" onclick="exportFullWorkspaceBackup()">💾 Backup JSON</button>
     <button class="btn btn-outline" onclick="document.getElementById('restoreInput').click()">📂 Restore JSON</button>
     <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreWorkspaceBackup(this.files[0])" />
-    <button class="btn btn-outline" onclick="openSyncModal()">☁ GitHub Sync</button>
     <button class="btn btn-danger" onclick="clearCurrentData()">🗑 Clear Current Upload</button>
   </div>
 </header>
@@ -194,7 +185,7 @@
       <input type="date" id="verifiedUntilInput" value="2026-12-10" onchange="updateVerifiedUntil(this.value)" style="width:145px;" />
       <span class="pill" id="uploadedDatesPill">Verified Dates: 0</span>
     </div>
-    <div id="autoFeedStatus" class="status-msg" style="margin:0;">Checking auto-mail feed...</div>
+    <div id="autoFeedStatus" class="status-msg" style="margin:0;">Initializing...</div>
   </div>
 
   <!-- Upload Card -->
@@ -204,7 +195,7 @@
         <div class="drop-zone" id="excelDrop" onclick="document.getElementById('excelInput').click()">
           <div style="font-size:24px;">📊</div>
           <strong>Upload PDI Excel (.xlsx / .xls) or Email (.eml)</strong>
-          <div class="status-msg">Skips Warranty sheets • Extracts Excel attachments from .eml • Verifies existing dates</div>
+          <div class="status-msg">Works from Mobile or PC • Syncs automatically to Cloud • Skips Warranty</div>
           <input type="file" id="excelInput" accept=".xlsx,.xls,.csv,.eml" class="hidden" />
         </div>
         <div style="margin-top:8px; display:flex; align-items:center; gap:14px; font-size:12px; flex-wrap:wrap;">
@@ -298,7 +289,7 @@
           </select>
         </div>
         <div class="toolbar-right">
-          <button class="btn btn-primary btn-sm" onclick="saveAllRejectedAnalyses()">💾 Save All to Knowledge Base</button>
+          <button class="btn btn-primary btn-sm" onclick="saveAllRejectedAnalyses()">💾 Save All to Cloud & KB</button>
         </div>
       </div>
 
@@ -366,7 +357,7 @@
     <div id="tab-report" class="tab-content">
       <div class="toolbar">
         <div class="toolbar-left">
-          <strong>PDI Analysis Report Preview (Auto-calculated from Current Upload + Saved Selections)</strong>
+          <strong>PDI Analysis Report Preview (Auto-calculated from Cloud Workspace)</strong>
         </div>
         <div class="toolbar-right">
           <button class="btn btn-outline btn-sm" onclick="renderReportPreview()">🔄 Refresh Report</button>
@@ -404,10 +395,10 @@
     <div id="tab-verify" class="tab-content">
       <div class="toolbar">
         <div class="toolbar-left">
-          <strong>Uploaded Dates Summary & Auto-Mail Verification History</strong>
+          <strong>Uploaded Dates Summary & Cloud/Mail Verification History</strong>
         </div>
         <div class="toolbar-right">
-          <button class="btn btn-primary btn-sm" onclick="pullAutoMailFeed(true)">🔄 Check Auto-Mail Feed Now</button>
+          <button class="btn btn-primary btn-sm" onclick="refreshFromCloudAndMail()">🔄 Refresh Cloud & Mail</button>
         </div>
       </div>
       <div class="report-grid">
@@ -434,41 +425,18 @@
   </div>
 </div>
 
-<!-- Optional GitHub Gist Cloud Sync Modal -->
-<div id="syncModal" class="modal-backdrop hidden">
-  <div class="modal">
-    <h3 style="margin-top:0;">☁ Optional GitHub Gist Sync (Multi-Device)</h3>
-    <p class="status-msg">
-      Sync your saved Knowledge Base & Workspace across multiple PCs via a private GitHub Gist.
-    </p>
-    <div style="display:grid; gap:10px; margin-top:12px;">
-      <div>
-        <label style="font-size:12px; font-weight:600;">GitHub Personal Access Token (gist scope)</label>
-        <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
-      </div>
-      <div>
-        <label style="font-size:12px; font-weight:600;">Gist ID (leave blank on first Push)</label>
-        <input type="text" id="ghGistId" placeholder="Auto-filled after first Push" />
-      </div>
-      <div id="syncStatus" class="status-msg"></div>
-      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
-        <button class="btn btn-outline" onclick="closeSyncModal()">Close</button>
-        <button class="btn btn-primary" onclick="pullFromGist()">⬇ Pull from GitHub</button>
-        <button class="btn btn-success" onclick="pushToGist()">⬆ Push to GitHub</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script>
+  // ====== PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW (ONE TIME) ======
+  const CLOUD_API_URL = "https://script.google.com/macros/s/AKfycbyob5SwII-X07Vb4__V7KhEpG3KoBj30IUGl99RtZwN_VVY_P24mvkKkH46fX4n5THXug/exec";
+  // =========================================================================
+
   const DB_NAME = "CalifonixPDI_Workspace_DB";
   const DB_VERSION = 1;
   const STORE_NAME = "workspace";
   const LEGACY_STORAGE_KEY = "califonix_pdi_saved_lot_analyses_v4";
   const CUSTOM_LISTS_KEY = "califonix_pdi_custom_dropdowns_v2";
   const GEMINI_KEY_STORAGE = "califonix_gemini_api_key";
-  const GH_TOKEN_KEY = "califonix_gh_token";
-  const GH_GIST_KEY = "califonix_gh_gist_id";
+  const PIN_STORAGE_KEY = "califonix_cloud_pin";
 
   const DEFECT_GROUPS = {
     Functional: [
@@ -513,6 +481,11 @@
   let stagingRows = [];
   let currentTab = "rejected";
   let saveTimer = null;
+  let cloudReady = false;
+
+  function isCloudConfigured() {
+    return CLOUD_API_URL && !CLOUD_API_URL.startsWith("PASTE_");
+  }
 
   // ---- INDEXEDDB PERSISTENCE ----
   function openDB() {
@@ -562,7 +535,78 @@
     document.getElementById("persistPill").textContent = text;
   }
 
-  async function persistWorkspaceNow() {
+  // ---- GOOGLE DRIVE CLOUD SYNC ----
+  async function pullFromCloud() {
+    if (!isCloudConfigured()) {
+      setPersistPill(`🟢 Local Saved (${overallDump.length} Lots)`);
+      return false;
+    }
+    setPersistPill("⏳ Loading Cloud...");
+    let pin = localStorage.getItem(PIN_STORAGE_KEY) || "";
+    try {
+      let resp = await fetch(`${CLOUD_API_URL}?pin=${encodeURIComponent(pin)}&t=${Date.now()}`);
+      let json = await resp.json();
+      if (json.requirePin) {
+        pin = prompt("Enter Cloud Access PIN (e.g. 2026):") || "";
+        localStorage.setItem(PIN_STORAGE_KEY, pin);
+        resp = await fetch(`${CLOUD_API_URL}?pin=${encodeURIComponent(pin)}&t=${Date.now()}`);
+        json = await resp.json();
+      }
+      if (!json.ok) {
+        setPersistPill("⚠ Cloud Auth Failed");
+        addVerifyLog("Google Cloud", "Pull failed: " + (json.error || "Unknown"));
+        return false;
+      }
+      const d = json.data || {};
+      if (Array.isArray(d.overallDump) && d.overallDump.length > 0) {
+        overallDump = d.overallDump;
+        rejectedDump = Array.isArray(d.rejectedDump) ? d.rejectedDump : [];
+        savedAnalyses = d.savedAnalyses || {};
+        customLists = d.customLists || { defects: [], causes: [] };
+        if (d.verifiedUntilIso) {
+          verifiedUntilIso = d.verifiedUntilIso;
+          document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
+        }
+        addVerifyLog("Google Cloud", `Loaded ${overallDump.length} lots from Cloud`);
+      } else if (overallDump.length > 0) {
+        // Cloud is empty but current browser has data -> seed Cloud automatically
+        await pushToCloud(true);
+      }
+      cloudReady = true;
+      setPersistPill(`☁ Cloud Synced (${overallDump.length} Lots)`);
+      return true;
+    } catch (err) {
+      setPersistPill("⚠ Cloud Offline (Local Mode)");
+      return false;
+    }
+  }
+
+  async function pushToCloud(forceAllowEmpty = false) {
+    if (!isCloudConfigured()) return;
+    if (!forceAllowEmpty && overallDump.length === 0 && Object.keys(savedAnalyses).length === 0) return;
+
+    const pin = localStorage.getItem(PIN_STORAGE_KEY) || "";
+    setPersistPill("⏳ Saving to Cloud...");
+    try {
+      const resp = await fetch(CLOUD_API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          pin,
+          workspace: { verifiedUntilIso, overallDump, rejectedDump, savedAnalyses, customLists }
+        })
+      });
+      const json = await resp.json();
+      if (json.ok) {
+        setPersistPill(`☁ Cloud Saved (${overallDump.length} Lots)`);
+      } else {
+        setPersistPill("⚠ Cloud Save Error: " + (json.error || ""));
+      }
+    } catch (err) {
+      setPersistPill("⚠ Cloud Offline (Saved Locally)");
+    }
+  }
+
+  async function persistWorkspaceNow(pushCloud = true, forceEmptyCloud = false) {
     setPersistPill("⏳ Saving...");
     await Promise.all([
       dbSet("overallDump", overallDump),
@@ -575,13 +619,18 @@
     ]);
     try { localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(savedAnalyses)); } catch (_) {}
     try { localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(customLists)); } catch (_) {}
-    setPersistPill(`🟢 Saved (${overallDump.length} Lots)`);
+
+    if (pushCloud && isCloudConfigured()) {
+      await pushToCloud(forceEmptyCloud);
+    } else {
+      setPersistPill(`🟢 Saved (${overallDump.length} Lots)`);
+    }
   }
 
   function schedulePersist() {
-    setPersistPill("🟡 Unsaved changes...");
+    setPersistPill("🟡 Saving...");
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { persistWorkspaceNow(); }, 250);
+    saveTimer = setTimeout(() => { persistWorkspaceNow(true); }, 1000);
   }
 
   function addVerifyLog(source, message) {
@@ -591,8 +640,6 @@
 
   async function initWorkspace() {
     document.getElementById("geminiKey").value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
-    document.getElementById("ghToken").value = localStorage.getItem(GH_TOKEN_KEY) || "";
-    document.getElementById("ghGistId").value = localStorage.getItem(GH_GIST_KEY) || "";
 
     const [savedOverall, savedRejected, savedKB, savedCust, savedLogs, savedCutoff, savedTab] = await Promise.all([
       dbGet("overallDump"), dbGet("rejectedDump"), dbGet("savedAnalyses"), dbGet("customLists"),
@@ -609,26 +656,35 @@
 
     document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
 
+    // 1. Load shared Cloud Workspace first (so any Mobile or PC gets latest data!)
+    await pullFromCloud();
+    await persistWorkspaceNow(false);
+
     if (overallDump.length > 0) {
       document.getElementById("excelStatus").textContent =
-        `🟢 Restored ${overallDump.length} lots (${rejectedDump.length} rejected) from browser storage.`;
+        `☁ Synced ${overallDump.length} lots (${rejectedDump.length} rejected).`;
     }
+
     switchTab(currentTab, false);
     refreshAllViews();
-    setPersistPill(`🟢 Saved (${overallDump.length} Lots)`);
 
-    // Automatically check repo data/pdi_feed.json on startup
-    pullAutoMailFeed(false);
+    // 2. Check Auto-Mail Feed for any new shift-end emails
+    await pullAutoMailFeed(false);
+  }
+
+  async function refreshFromCloudAndMail() {
+    await pullFromCloud();
+    await pullAutoMailFeed(true);
+    refreshAllViews();
   }
 
   function updateVerifiedUntil(val) {
     verifiedUntilIso = val || "2026-12-10";
     addVerifyLog("User Setting", `Auto-Mail Verification Lock set to <= ${verifiedUntilIso}`);
-    persistWorkspaceNow();
+    persistWorkspaceNow(true);
     refreshAllViews();
   }
 
-  // ---- DATE CONVERSION FOR VERIFICATION ----
   function toIsoDateStr(dateText) {
     const months = { jan:"01", feb:"02", mar:"03", apr:"04", may:"05", jun:"06", jul:"07", aug:"08", sep:"09", oct:"10", nov:"11", dec:"12" };
     const m = String(dateText || "").match(/(\d{1,2})[-/\s]([A-Za-z]{3})[-/\s](\d{4})/);
@@ -644,16 +700,13 @@
     try {
       const resp = await fetch("data/pdi_feed.json?t=" + Date.now());
       if (!resp.ok) {
-        statusEl.textContent = manualClick
-          ? "ℹ data/pdi_feed.json not found yet (set up GitHub Actions workflow to auto-fetch mail)."
-          : "Manual mode active (no auto-mail feed file yet).";
+        statusEl.textContent = isCloudConfigured() ? "☁ Cloud connected." : "Local mode active.";
         return;
       }
       const feed = await resp.json();
       const feedLots = Array.isArray(feed.lots) ? feed.lots : [];
-      const existingDates = new Set(overallDump.map(x => x.date));
       const newLots = [];
-      let skippedLocked = 0, skippedExisting = 0;
+      let skippedLocked = 0;
 
       feedLots.forEach(lot => {
         const iso = lot.isoDate || toIsoDateStr(lot.date);
@@ -664,18 +717,16 @@
         newLots.push(lot);
       });
 
-      const res = addParsedRows(newLots, "AutoMailFeed");
-      skippedExisting += res.dupCount;
-
-      const msg = `Last Sync: ${feed.last_sync_at || "Just now"} | Added: ${res.addedCount} new lots | Skipped (Verified <= ${verifiedUntilIso}): ${skippedLocked} | Already Uploaded: ${skippedExisting}`;
+      const res = addParsedRows(newLots, "AutoMailFeed", false);
+      const msg = `Mail Sync: ${feed.last_sync_at || "OK"} | Added: ${res.addedCount} new | Locked <= ${verifiedUntilIso}: ${skippedLocked} | Existing: ${res.dupCount}`;
       statusEl.textContent = "✔ " + msg;
       if (res.addedCount > 0 || manualClick) {
         addVerifyLog("Auto-Mail Feed", msg);
-        persistWorkspaceNow();
+        await persistWorkspaceNow(res.addedCount > 0);
         refreshAllViews();
       }
     } catch (err) {
-      statusEl.textContent = manualClick ? "⚠ Could not read data/pdi_feed.json (normal if opened locally as file://)." : "Local file mode.";
+      statusEl.textContent = "Cloud/Local mode active.";
     }
   }
 
@@ -696,7 +747,7 @@
     document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
     document.getElementById("tab-" + name).classList.add("active");
     if (name === "report") renderReportPreview();
-    if (persist) schedulePersist();
+    if (persist) dbSet("currentTab", currentTab);
   }
 
   function normalizeHeader(h) {
@@ -845,7 +896,7 @@
     return item;
   }
 
-  function addParsedRows(rows, sourceName) {
+  function addParsedRows(rows, sourceName, shouldPersist = true) {
     const existingSigs = new Set(overallDump.map(makeDedupSignature));
     let addedCount = 0, dupCount = 0;
 
@@ -909,8 +960,10 @@
       }
     });
 
-    persistWorkspaceNow();
-    refreshAllViews();
+    if (shouldPersist) {
+      persistWorkspaceNow(addedCount > 0);
+      refreshAllViews();
+    }
     return { addedCount, dupCount };
   }
 
@@ -960,9 +1013,7 @@
           }
         }
       });
-      if (!extracted) {
-        alert("No .xlsx/.xls attachment found inside this .eml email file.");
-      }
+      if (!extracted) alert("No .xlsx/.xls attachment found inside this .eml email file.");
       document.getElementById("excelInput").value = "";
     };
     reader.readAsText(file);
@@ -1081,7 +1132,7 @@
           });
         }
         loadedSheets++;
-        const res = addParsedRows(sheetRows, sheetName.trim());
+        const res = addParsedRows(sheetRows, sheetName.trim(), false);
         totalAdded += res.addedCount;
         totalDup += res.dupCount;
         sheetSummaries.push({ sheet: sheetName.trim(), status: "Loaded", lots: sheetRows.length, offer: sOffer, pass: sPass, reject: sReject });
@@ -1129,7 +1180,7 @@
           });
         }
         loadedSheets++;
-        const res = addParsedRows(sheetRows, sheetName.trim());
+        const res = addParsedRows(sheetRows, sheetName.trim(), false);
         totalAdded += res.addedCount;
         totalDup += res.dupCount;
         sheetSummaries.push({ sheet: sheetName.trim(), status: "Loaded (Raw)", lots: sheetRows.length, offer: sOffer, pass: sPass, reject: sReject });
@@ -1141,7 +1192,7 @@
     const msg = `Added ${totalAdded} new lots from ${loadedSheets} regular sheets (Skipped ${skippedWarranty} warranty sheets${totalDup ? `, ${totalDup} already uploaded` : ""}).`;
     document.getElementById("excelStatus").textContent = "✔ " + msg;
     addVerifyLog(sourceLabel, msg);
-    persistWorkspaceNow();
+    persistWorkspaceNow(true);
     renderSheetBreakdown(sheetSummaries);
     refreshAllViews();
   }
@@ -1298,7 +1349,7 @@
   }
 
   function commitStagingToDumps() {
-    const res = addParsedRows(stagingRows, "Screenshot");
+    const res = addParsedRows(stagingRows, "Screenshot", true);
     addVerifyLog("Screenshot", `Added ${res.addedCount} rows from screenshot`);
     document.getElementById("screenshotStaging").classList.add("hidden");
     stagingRows = [];
@@ -1370,7 +1421,7 @@
       pairingStatus: item.pairingStatus, analysis: item.analysis, savedAt: now
     };
     item.isSaved = true; item.savedAt = now;
-    persistWorkspaceNow();
+    persistWorkspaceNow(true);
     refreshAllViews();
   }
 
@@ -1386,9 +1437,9 @@
       };
       item.isSaved = true; item.savedAt = now;
     });
-    persistWorkspaceNow();
+    persistWorkspaceNow(true);
     refreshAllViews();
-    alert(`Saved ${rejectedDump.length} rejected lot analyses!`);
+    alert(`Saved ${rejectedDump.length} rejected lot analyses to Cloud!`);
   }
 
   // ---- REPORT COMPUTATION ----
@@ -1747,7 +1798,7 @@
           ${r.isSaved ? `<div class="badge badge-saved" style="margin-top:4px;">Saved ✓</div>` : ""}
         </td>
       </tr>
-    `).join("") || `<tr><td colspan="17" style="text-align:center; padding:24px; color:var(--muted);">No rejected lots loaded yet. Upload an Excel report, .eml file, or sync mail feed above.</td></tr>`;
+    `).join("") || `<tr><td colspan="17" style="text-align:center; padding:24px; color:var(--muted);">No rejected lots loaded yet. Upload an Excel report above.</td></tr>`;
   }
 
   function renderOverallTable() {
@@ -1788,29 +1839,29 @@
 
   function deleteSaved(key) {
     delete savedAnalyses[key];
-    persistWorkspaceNow();
+    persistWorkspaceNow(true);
     refreshAllViews();
   }
 
   function clearSavedStore() {
-    if (!confirm("Delete all saved lot analyses from Knowledge Base?")) return;
+    if (!confirm("Delete all saved lot analyses from Knowledge Base & Cloud?")) return;
     savedAnalyses = {};
-    persistWorkspaceNow();
+    persistWorkspaceNow(true, true);
     refreshAllViews();
   }
 
   function clearCurrentData() {
-    if (!confirm("Clear currently uploaded Overall & Rejected tables? (Your Saved Knowledge Base will remain safe.)")) return;
+    if (!confirm("Clear currently uploaded Overall & Rejected tables (also clears Cloud copy)?")) return;
     overallDump = []; rejectedDump = [];
     document.getElementById("excelStatus").textContent = "";
     document.getElementById("imgStatus").textContent = "";
     document.getElementById("sheetBreakdownBox").classList.add("hidden");
     addVerifyLog("System", "Cleared current uploaded Overall & Rejected tables");
-    persistWorkspaceNow();
+    persistWorkspaceNow(true, true);
     refreshAllViews();
   }
 
-  // ---- BACKUP / RESTORE / GITHUB GIST SYNC ----
+  // ---- BACKUP / RESTORE ----
   function exportFullWorkspaceBackup() {
     const payload = { version: 2, exportedAt: new Date().toISOString(), verifiedUntilIso, overallDump, rejectedDump, savedAnalyses, customLists };
     const a = document.createElement("a");
@@ -1834,83 +1885,15 @@
           document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
         }
         addVerifyLog("Restore JSON", `Restored ${overallDump.length} lots from backup`);
-        await persistWorkspaceNow();
+        await persistWorkspaceNow(true);
         refreshAllViews();
-        alert(`Restored ${overallDump.length} lots and ${rejectedDump.length} rejected entries!`);
+        alert(`Restored ${overallDump.length} lots and synced to Cloud!`);
       } catch (err) {
         alert("Invalid JSON backup file.");
       }
       document.getElementById("restoreInput").value = "";
     };
     reader.readAsText(file);
-  }
-
-  function openSyncModal() { document.getElementById("syncModal").classList.remove("hidden"); }
-  function closeSyncModal() { document.getElementById("syncModal").classList.add("hidden"); }
-
-  async function pushToGist() {
-    const token = document.getElementById("ghToken").value.trim();
-    const gistId = document.getElementById("ghGistId").value.trim();
-    if (!token) return alert("Enter your GitHub Personal Access Token first.");
-    localStorage.setItem(GH_TOKEN_KEY, token);
-
-    const status = document.getElementById("syncStatus");
-    status.textContent = "⏳ Pushing workspace to GitHub Gist...";
-    const body = {
-      description: "Califonix PDI Analyzer Workspace Backup",
-      public: false,
-      files: { "pdi_workspace.json": { content: JSON.stringify({ verifiedUntilIso, overallDump, rejectedDump, savedAnalyses, customLists }) } }
-    };
-
-    try {
-      const url = gistId ? `https://api.github.com/gists/${gistId}` : "https://api.github.com/gists";
-      const resp = await fetch(url, {
-        method: gistId ? "PATCH" : "POST",
-        headers: { "Authorization": `token ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.message || "GitHub API Error");
-      document.getElementById("ghGistId").value = json.id;
-      localStorage.setItem(GH_GIST_KEY, json.id);
-      status.textContent = `✔ Synced to Gist ID: ${json.id} at ${new Date().toLocaleTimeString()}`;
-    } catch (err) {
-      status.textContent = "❌ Error: " + err.message;
-    }
-  }
-
-  async function pullFromGist() {
-    const token = document.getElementById("ghToken").value.trim();
-    const gistId = document.getElementById("ghGistId").value.trim();
-    if (!gistId) return alert("Enter the Gist ID to pull from.");
-    localStorage.setItem(GH_TOKEN_KEY, token);
-    localStorage.setItem(GH_GIST_KEY, gistId);
-
-    const status = document.getElementById("syncStatus");
-    status.textContent = "⏳ Pulling workspace from GitHub Gist...";
-    try {
-      const headers = token ? { "Authorization": `token ${token}` } : {};
-      const resp = await fetch(`https://api.github.com/gists/${gistId}`, { headers });
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.message || "GitHub API Error");
-      const fileObj = json.files["pdi_workspace.json"];
-      if (!fileObj) throw new Error("pdi_workspace.json not found in this Gist");
-      const content = fileObj.truncated ? await (await fetch(fileObj.raw_url)).text() : fileObj.content;
-      const data = JSON.parse(content);
-      overallDump = data.overallDump || [];
-      rejectedDump = data.rejectedDump || [];
-      savedAnalyses = data.savedAnalyses || {};
-      customLists = data.customLists || { defects: [], causes: [] };
-      if (data.verifiedUntilIso) {
-        verifiedUntilIso = data.verifiedUntilIso;
-        document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
-      }
-      await persistWorkspaceNow();
-      refreshAllViews();
-      status.textContent = `✔ Pulled ${overallDump.length} lots at ${new Date().toLocaleTimeString()}`;
-    } catch (err) {
-      status.textContent = "❌ Error: " + err.message;
-    }
   }
 
   // ---- EXPORTS ----
