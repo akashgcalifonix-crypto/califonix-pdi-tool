@@ -1,4 +1,3 @@
-python
 import os
 import re
 import json
@@ -11,9 +10,9 @@ import openpyxl
 
 FEED_PATH = os.path.join("data", "pdi_feed.json")
 
-IMAP_HOST = os.environ.get("IMAP_HOST", "")
-IMAP_USER = os.environ.get("IMAP_USER", "")
-IMAP_PASS = os.environ.get("IMAP_PASS", "")
+IMAP_HOST = os.environ.get("IMAP_HOST", "").strip()
+IMAP_USER = os.environ.get("IMAP_USER", "").strip()
+IMAP_PASS = os.environ.get("IMAP_PASS", "").strip()
 SENDER_FILTER = os.environ.get("MAIL_SENDER_FILTER", "").strip().lower()
 SUBJECT_FILTER = os.environ.get("MAIL_SUBJECT_FILTER", "PDI").strip().lower()
 
@@ -92,7 +91,6 @@ def parse_pdi_workbook(file_bytes, filename, verified_until_iso, existing_sigs):
         title_cell = rows[0][0] if rows[0] else ""
         fmt_date, iso_date = parse_date_from_text(sheet_name, title_cell)
 
-        # Verify against already-saved cutoff (e.g. 2026-12-10)
         if iso_date and verified_until_iso and iso_date <= verified_until_iso:
             skipped_sheets.append(f"{sheet_name} (Verified <= {verified_until_iso})")
             continue
@@ -206,18 +204,21 @@ def main():
         for x in existing_lots
     }
 
+    print(f"Connecting to {IMAP_HOST} as {IMAP_USER}...")
     mail = imaplib.IMAP4_SSL(IMAP_HOST)
     mail.login(IMAP_USER, IMAP_PASS)
     mail.select("INBOX")
 
-    # Search emails since Dec 10, 2026
     status, data = mail.search(None, '(SINCE "10-Dec-2026")')
     if status != "OK":
         print("IMAP search failed.")
         return
 
+    msg_nums = data[0].split()
+    print(f"Found {len(msg_nums)} emails since 10-Dec-2026.")
+
     added_total = 0
-    for msg_num in data[0].split():
+    for msg_num in msg_nums:
         res, msg_data = mail.fetch(msg_num, "(RFC822)")
         if res != "OK":
             continue
@@ -234,6 +235,7 @@ def main():
         if SUBJECT_FILTER and SUBJECT_FILTER not in subject:
             continue
 
+        print(f"Matched email: '{subject}' from '{sender}'")
         found_excel = False
         for part in msg.walk():
             if part.get_content_maintype() == "multipart":
@@ -249,7 +251,7 @@ def main():
                     for l in lots:
                         if l.get("date"):
                             processed_dates.add(l["date"])
-                print(f"Email '{subject}' | File '{fname}' -> Added: {len(lots)} | Skipped: {skipped}")
+                print(f"File '{fname}' -> Added: {len(lots)} | Skipped: {skipped}")
 
         if found_excel:
             processed_ids.add(msg_id)
@@ -269,53 +271,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-```
-
----
-
-### 3. `.github/workflows/fetch_pdi_mail.yml` (Shift-End Automation)
-Runs automatically at **7:00 PM IST** (`13:30 UTC`) and **7:00 AM IST** (`01:30 UTC`) every day, and can also be triggered manually anytime from GitHub's **Actions** tab.
-
-```yaml
-name: Fetch Shift-End PDI Email Report
-
-on:
-  schedule:
-    - cron: "30 13 * * *"   # 7:00 PM IST (Day Shift End)
-    - cron: "30 1 * * *"    # 7:00 AM IST (Night Shift End)
-  workflow_dispatch:        # Manual Run button in GitHub Actions
-
-permissions:
-  contents: write
-
-jobs:
-  fetch-mail:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install openpyxl
-        run: pip install openpyxl
-
-      - name: Fetch & verify shift-end PDI email
-        env:
-          IMAP_HOST: ${{ secrets.IMAP_HOST }}
-          IMAP_USER: ${{ secrets.IMAP_USER }}
-          IMAP_PASS: ${{ secrets.IMAP_PASS }}
-          MAIL_SENDER_FILTER: ${{ secrets.MAIL_SENDER_FILTER }}
-          MAIL_SUBJECT_FILTER: ${{ secrets.MAIL_SUBJECT_FILTER }}
-        run: python scripts/fetch_email_pdi.py
-
-      - name: Commit updated PDI feed
-        run: |
-          git config user.name "PDI Auto-Bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add data/pdi_feed.json
-          git diff --staged --quiet || git commit -m "Auto-sync shift-end PDI report"
-          git push
