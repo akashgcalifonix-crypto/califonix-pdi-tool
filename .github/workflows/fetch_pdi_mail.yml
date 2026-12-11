@@ -6,6 +6,10 @@ on:
     - cron: "30 1 * * *"    # 7:00 AM IST
   workflow_dispatch:
 
+concurrency:
+  group: pdi-mail-sync
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -38,5 +42,8 @@ jobs:
           git config user.name "PDI Auto-Bot"
           git config user.email "bot@users.noreply.github.com"
           git add data/pdi_feed.json
-          git diff --staged --quiet || git commit -m "Auto-sync shift-end PDI report"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "Auto-sync shift-end PDI report"
+            git pull --rebase origin main
+            git push
+          fi
