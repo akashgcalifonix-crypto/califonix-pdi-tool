@@ -2,9 +2,9 @@
   "verified_until": "2026-12-10",
   "processed_message_ids": [
     "<CAF0Dwsr3iWc7O7DyUsTcNKqTsHssGgmvGkFCyp_zf06bcCY=aA@mail.gmail.com>",
-    "<CAF0Dwsoj3krsCmDM4L9GYiwvAGNoSHi4+V6YhKQ-V3bXxVJ17Q@mail.gmail.com>",
     "<CAF0DwspNRF5-e-eAbqqLfZrF2s5fv5WBdOGaGfugvds_3-w=5A@mail.gmail.com>",
-    "<CAF0Dwsr53_S7HuAVrnBya-uWRVWyAA7NZYzPcoTeGj-3EfNf=g@mail.gmail.com>"
+    "<CAF0Dwsr53_S7HuAVrnBya-uWRVWyAA7NZYzPcoTeGj-3EfNf=g@mail.gmail.com>",
+    "<CAF0Dwsoj3krsCmDM4L9GYiwvAGNoSHi4+V6YhKQ-V3bXxVJ17Q@mail.gmail.com>"
   ],
   "processed_dates": [
     "02-Dec-2026",
@@ -19,7 +19,7 @@
     "12-Dec-2026",
     "14-Dec-2026"
   ],
-  "last_sync_at": "2026-12-14 15:58:51 UTC",
+  "last_sync_at": "2026-12-15 10:59:48 UTC",
   "lots": [
     {
       "source": "mail_auto",
