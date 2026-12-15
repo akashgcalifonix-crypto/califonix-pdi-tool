@@ -112,10 +112,14 @@
     .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
     .badge-pass { background: #dcfce7; color: #166534; }
     .badge-reject { background: #fee2e2; color: #991b1b; }
+    .badge-hold { background: #fef3c7; color: #92400e; }
     .badge-saved { background: #dbeafe; color: #1e40af; }
     .cat-Functional { background: #fee2e2; color: #991b1b; }
     .cat-Aesthetic { background: #fef3c7; color: #92400e; }
     .cat-Packing { background: #e0e7ff; color: #3730a3; }
+    .res-select-pass { background: #dcfce7 !important; color: #166534; font-weight: 700; border-color: #86efac !important; }
+    .res-select-reject { background: #fee2e2 !important; color: #991b1b; font-weight: 700; border-color: #fca5a5 !important; }
+    .res-select-hold { background: #fef3c7 !important; color: #92400e; font-weight: 700; border-color: #fcd34d !important; }
     input[type="text"], input[type="date"], input[type="number"], input[type="password"], select, textarea {
       width: 100%;
       padding: 5px 6px;
@@ -162,7 +166,7 @@
       Califonix PDI Analyzer & Report Generator
       <span class="save-pill" id="persistPill">⏳ Connecting Cloud...</span>
     </h1>
-    <p>Shared Cloud Workspace (Mobile + PC) • Auto-Mail Feed • Verified Date Guard • Warranty Excluded</p>
+    <p>Shared Cloud Workspace (Mobile + PC) • Editable Result & Line • Auto-Mail Feed • Warranty Excluded</p>
   </div>
   <div style="display:flex; gap:7px; flex-wrap:wrap;">
     <button class="btn btn-primary" onclick="refreshFromCloudAndMail()">🔄 Refresh Cloud & Mail</button>
@@ -302,7 +306,7 @@
               <th>Model & Colour</th>
               <th>Lot Qty</th>
               <th>Sample</th>
-              <th>Line / Floor</th>
+              <th style="min-width:88px;">Line / Floor</th>
               <th style="min-width:230px;">Lot Defect Details (Original)</th>
               <th style="min-width:130px;">Remarks (Original)</th>
               <th style="min-width:125px;">Category</th>
@@ -313,7 +317,7 @@
               <th style="min-width:80px;">RF</th>
               <th style="min-width:85px;">Pairing</th>
               <th style="min-width:185px;">Analysis</th>
-              <th style="min-width:85px;">Save</th>
+              <th style="min-width:100px;">Result / Save</th>
             </tr>
           </thead>
           <tbody id="rejectedBody"></tbody>
@@ -334,7 +338,7 @@
           </select>
         </div>
         <div class="toolbar-right">
-          <span class="status-msg">Warranty lots excluded automatically.</span>
+          <span class="status-msg">Tip: Change any lot's Result (Pass / Reject / Hold) or Line No. directly below.</span>
         </div>
       </div>
       <div class="table-wrap">
@@ -344,8 +348,10 @@
               <th>Date</th><th>Sheet</th><th>SN</th><th>Product</th><th>Lot Type</th>
               <th>PO Number</th><th>Lot ID</th><th>Model</th><th>Colour</th>
               <th>Lot Qty</th><th>Lot Band</th><th>Sample</th><th>Aesth</th><th>Func</th>
-              <th style="min-width:220px;">Defect Details</th><th>Remarks</th><th>Result</th>
-              <th>Line</th><th>Floor</th><th>Leader</th><th>Inspector</th>
+              <th style="min-width:220px;">Defect Details</th><th>Remarks</th>
+              <th style="min-width:105px;">Result (Edit)</th>
+              <th style="min-width:75px;">Line (Edit)</th>
+              <th>Floor</th><th>Leader</th><th>Inspector</th>
             </tr>
           </thead>
           <tbody id="overallBody"></tbody>
@@ -426,9 +432,9 @@
 </div>
 
 <script>
-  // ====== PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW (ONE TIME) ======
-  const CLOUD_API_URL = "https://script.google.com/macros/s/AKfycbyob5SwII-X07Vb4__V7KhEpG3KoBj30IUGl99RtZwN_VVY_P24mvkKkH46fX4n5THXug/exec";
-  // =========================================================================
+  // ====== PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW (KEEP YOUR EXISTING URL) ======
+  const CLOUD_API_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+  // ======================================================================================
 
   const DB_NAME = "CalifonixPDI_Workspace_DB";
   const DB_VERSION = 1;
@@ -481,7 +487,6 @@
   let stagingRows = [];
   let currentTab = "rejected";
   let saveTimer = null;
-  let cloudReady = false;
 
   function isCloudConfigured() {
     return CLOUD_API_URL && !CLOUD_API_URL.startsWith("PASTE_");
@@ -569,10 +574,8 @@
         }
         addVerifyLog("Google Cloud", `Loaded ${overallDump.length} lots from Cloud`);
       } else if (overallDump.length > 0) {
-        // Cloud is empty but current browser has data -> seed Cloud automatically
         await pushToCloud(true);
       }
-      cloudReady = true;
       setPersistPill(`☁ Cloud Synced (${overallDump.length} Lots)`);
       return true;
     } catch (err) {
@@ -656,7 +659,6 @@
 
     document.getElementById("verifiedUntilInput").value = verifiedUntilIso;
 
-    // 1. Load shared Cloud Workspace first (so any Mobile or PC gets latest data!)
     await pullFromCloud();
     await persistWorkspaceNow(false);
 
@@ -667,8 +669,6 @@
 
     switchTab(currentTab, false);
     refreshAllViews();
-
-    // 2. Check Auto-Mail Feed for any new shift-end emails
     await pullAutoMailFeed(false);
   }
 
@@ -896,6 +896,44 @@
     return item;
   }
 
+  function createRejectedEntryFromLot(lot) {
+    const initClass = lot.preDefect
+      ? { category: lot.preCategory || "Functional", stdDefect: lot.preDefect }
+      : guessInitialClassification(lot);
+    const cause = lot.preCause || guessStandardCause(lot.defectDetails, initClass.category);
+
+    return applySavedToRejectedItem({
+      uid: lot.lotUid,
+      lotUid: lot.lotUid,
+      date: lot.date,
+      sheet: lot.sheet,
+      sn: lot.sn,
+      product: lot.product,
+      lotId: lot.lotId,
+      model: lot.model,
+      colour: lot.colour,
+      lotQty: Number(lot.lotQty) || 0,
+      sampleQty: lot.sampleQty,
+      line: lot.line,
+      floor: lot.floor,
+      lotBand: lot.lotBand,
+      leader: lot.leader,
+      inspector: lot.inspector,
+      defectDetails: lot.defectDetails || "",
+      remarks: lot.remarks || "",
+      category: initClass.category,
+      stdDefect: initClass.stdDefect,
+      cause,
+      detectType: lot.preDetectType || "Detectable",
+      btStatus: guessStatus(lot.defectDetails, "bt"),
+      rfStatus: guessStatus(lot.defectDetails, "rf"),
+      pairingStatus: guessStatus(lot.defectDetails, "pair"),
+      analysis: "",
+      isSaved: false,
+      savedAt: ""
+    });
+  }
+
   function addParsedRows(rows, sourceName, shouldPersist = true) {
     const existingSigs = new Set(overallDump.map(makeDedupSignature));
     let addedCount = 0, dupCount = 0;
@@ -921,42 +959,7 @@
       addedCount++;
 
       if (String(enriched.result || "").trim().toLowerCase() === "reject") {
-        const initClass = r.preDefect
-          ? { category: r.preCategory || "Functional", stdDefect: r.preDefect }
-          : guessInitialClassification(enriched);
-        const cause = r.preCause || guessStandardCause(enriched.defectDetails, initClass.category);
-
-        const rejItem = applySavedToRejectedItem({
-          uid: lotUid,
-          lotUid,
-          date: enriched.date,
-          sheet: enriched.sheet || sourceName,
-          sn: enriched.sn,
-          product: enriched.product,
-          lotId: enriched.lotId,
-          model: enriched.model,
-          colour: enriched.colour,
-          lotQty: Number(enriched.lotQty) || 0,
-          sampleQty: enriched.sampleQty,
-          line: enriched.line,
-          floor: enriched.floor,
-          lotBand: enriched.lotBand,
-          leader: enriched.leader,
-          inspector: enriched.inspector,
-          defectDetails: enriched.defectDetails || "",
-          remarks: enriched.remarks || "",
-          category: initClass.category,
-          stdDefect: initClass.stdDefect,
-          cause,
-          detectType: r.preDetectType || "Detectable",
-          btStatus: guessStatus(enriched.defectDetails, "bt"),
-          rfStatus: guessStatus(enriched.defectDetails, "rf"),
-          pairingStatus: guessStatus(enriched.defectDetails, "pair"),
-          analysis: "",
-          isSaved: false,
-          savedAt: ""
-        });
-        rejectedDump.push(rejItem);
+        rejectedDump.push(createRejectedEntryFromLot(enriched));
       }
     });
 
@@ -965,6 +968,58 @@
       refreshAllViews();
     }
     return { addedCount, dupCount };
+  }
+
+  // ---- EDIT LOT RESULT (PASS / REJECT / HOLD) & LINE NO. ----
+  function onLotResultChange(lotUid, newResult, confirmIfLeavingReject = false) {
+    const lot = overallDump.find(x => x.lotUid === lotUid);
+    if (!lot) return;
+    const oldResult = lot.result || "";
+    if (confirmIfLeavingReject && oldResult.toLowerCase() === "reject" && newResult !== "Reject") {
+      if (!confirm(`Change Lot ${lot.lotId || lot.model} from Reject to ${newResult}? (It will move out of Rejected Lot Analysis Dump.)`)) {
+        renderRejectedTable();
+        return;
+      }
+    }
+    lot.result = newResult;
+
+    if (newResult === "Reject") {
+      const exists = rejectedDump.find(x => x.lotUid === lotUid);
+      if (!exists) {
+        rejectedDump.unshift(createRejectedEntryFromLot(lot));
+      }
+    } else {
+      rejectedDump = rejectedDump.filter(x => x.lotUid !== lotUid);
+    }
+
+    addVerifyLog("Result Edit", `Lot ${lot.lotId || lot.model} (${lot.date}) Result changed: ${oldResult || "-"} -> ${newResult}`);
+    schedulePersist();
+    refreshAllViews();
+  }
+
+  function onLotLineChange(lotUid, newLine) {
+    const cleanLine = String(newLine || "").trim();
+    const newFloor = getFloorFromLine(cleanLine);
+
+    const lot = overallDump.find(x => x.lotUid === lotUid);
+    const oldLine = lot ? lot.line : "";
+    if (lot) {
+      lot.line = cleanLine;
+      lot.floor = newFloor;
+    }
+
+    const rej = rejectedDump.find(x => x.lotUid === lotUid);
+    if (rej) {
+      rej.line = cleanLine;
+      rej.floor = newFloor;
+      rej.isSaved = false;
+    }
+
+    if (lot && oldLine !== cleanLine) {
+      addVerifyLog("Line Edit", `Lot ${lot.lotId || lot.model} (${lot.date}) Line changed: ${oldLine || "-"} -> ${cleanLine || "-"} (${newFloor})`);
+    }
+    schedulePersist();
+    refreshAllViews();
   }
 
   // ---- EXCEL & .EML UPLOAD ----
@@ -1274,7 +1329,7 @@
 
   async function extractScreenshotWithGemini(file, apiKey) {
     const b64 = await fileToBase64(file);
-    const prompt = `Extract the Califonix PDI report table from this screenshot as a JSON array. Ignore Warranty lots. Keys: date, sn, product, lotType, lotId, model, colour, lotQty (number), sampleQty, aesth (number), func (number), defectDetails, remarks, result ("Pass" or "Reject"), line, leader, inspector. Return ONLY JSON array.`;
+    const prompt = `Extract the Califonix PDI report table from this screenshot as a JSON array. Ignore Warranty lots. Keys: date, sn, product, lotType, lotId, model, colour, lotQty (number), sampleQty, aesth (number), func (number), defectDetails, remarks, result ("Pass" or "Reject" or "Hold"), line, leader, inspector. Return ONLY JSON array.`;
     const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1314,7 +1369,7 @@
 
   function createEmptyStagingRow() {
     return {
-      date: "11-Dec-2026", sheet: "Screenshot_" + Date.now(), rowIdx: stagingRows.length, sn: stagingRows.length + 1,
+      date: "15-Dec-2026", sheet: "Screenshot_" + Date.now(), rowIdx: stagingRows.length, sn: stagingRows.length + 1,
       product: "TWS", lotType: "Fresh", lotId: "", model: "", colour: "",
       lotQty: 0, sampleQty: "32", aesth: 0, func: 0, defectDetails: "", remarks: "",
       result: "Reject", line: "", leader: "", inspector: ""
@@ -1339,7 +1394,7 @@
         <td><input type="number" value="${r.func}" onchange="stagingRows[${i}].func=Number(this.value)||0" style="width:45px"></td>
         <td><input type="text" value="${esc(r.defectDetails)}" onchange="stagingRows[${i}].defectDetails=this.value" style="width:190px"></td>
         <td><input type="text" value="${esc(r.remarks)}" onchange="stagingRows[${i}].remarks=this.value" style="width:120px"></td>
-        <td><select onchange="stagingRows[${i}].result=this.value" style="width:75px"><option ${r.result==="Pass"?"selected":""}>Pass</option><option ${r.result==="Reject"?"selected":""}>Reject</option></select></td>
+        <td><select onchange="stagingRows[${i}].result=this.value" style="width:75px"><option ${r.result==="Pass"?"selected":""}>Pass</option><option ${r.result==="Reject"?"selected":""}>Reject</option><option ${r.result==="Hold"?"selected":""}>Hold</option></select></td>
         <td><input type="text" value="${esc(r.line)}" onchange="stagingRows[${i}].line=this.value" style="width:45px"></td>
         <td><input type="text" value="${esc(r.leader)}" onchange="stagingRows[${i}].leader=this.value" style="width:75px"></td>
         <td><input type="text" value="${esc(r.inspector)}" onchange="stagingRows[${i}].inspector=this.value" style="width:75px"></td>
@@ -1753,7 +1808,7 @@
       if (cf && r.category !== cf) return false;
       if (tf && r.detectType !== tf) return false;
       if (!q) return true;
-      return [r.date, r.lotId, r.model, r.defectDetails, r.remarks, r.stdDefect, r.cause, r.analysis].some(v => String(v || "").toLowerCase().includes(q));
+      return [r.date, r.lotId, r.model, r.defectDetails, r.remarks, r.stdDefect, r.cause, r.analysis, r.line].some(v => String(v || "").toLowerCase().includes(q));
     });
 
     document.getElementById("rejectedBody").innerHTML = filtered.map(r => `
@@ -1763,8 +1818,11 @@
         <td>${esc(r.model)}<br><span class="status-msg">${esc(r.colour)}</span></td>
         <td><strong>${esc(r.lotQty)}</strong></td>
         <td>${esc(r.sampleQty)}</td>
-        <td>L-${esc(r.line)}<br><span class="status-msg">${esc(r.floor)}</span></td>
-        <td><div class="readonly-box">${esc(r.defectDetails)}</div></td>
+        <td>
+          <input type="text" value="${esc(r.line)}" placeholder="Line" onchange="onLotLineChange('${r.lotUid}', this.value)" style="width:58px;" />
+          <div class="status-msg">${esc(r.floor)}</div>
+        </td>
+        <td><div class="readonly-box">${esc(r.defectDetails || "(Manual Reject)")}</div></td>
         <td><div class="readonly-box">${esc(r.remarks || "-")}</div></td>
         <td>
           <select onchange="onCategoryChange('${r.uid}', this.value)">
@@ -1794,7 +1852,12 @@
         <td><select onchange="updateRej('${r.uid}','pairingStatus',this.value)">${["OK","NG","N/A"].map(v => `<option ${r.pairingStatus===v?"selected":""}>${v}</option>`).join("")}</select></td>
         <td><textarea placeholder="Enter analysis..." oninput="updateRej('${r.uid}','analysis',this.value)">${esc(r.analysis)}</textarea></td>
         <td>
-          <button class="btn btn-primary btn-sm" onclick="saveSingleDefect('${r.uid}')">💾 Save</button>
+          <select class="res-select-reject" onchange="onLotResultChange('${r.lotUid}', this.value, true)" style="margin-bottom:4px;">
+            <option value="Reject" selected>Reject</option>
+            <option value="Pass">Pass</option>
+            <option value="Hold">Hold</option>
+          </select>
+          <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center;" onclick="saveSingleDefect('${r.uid}')">💾 Save</button>
           ${r.isSaved ? `<div class="badge badge-saved" style="margin-top:4px;">Saved ✓</div>` : ""}
         </td>
       </tr>
@@ -1805,20 +1868,31 @@
     const q = document.getElementById("allSearch").value.toLowerCase();
     const rf = document.getElementById("allResultFilter").value.toLowerCase();
     const filtered = overallDump.filter(r => {
-      if (rf && r.result.toLowerCase() !== rf) return false;
+      if (rf && String(r.result || "").toLowerCase() !== rf) return false;
       if (!q) return true;
       return [r.date, r.sheet, r.lotId, r.model, r.po, r.defectDetails, r.remarks, r.line, r.floor].some(v => String(v || "").toLowerCase().includes(q));
     });
-    document.getElementById("overallBody").innerHTML = filtered.map(r => `
+    document.getElementById("overallBody").innerHTML = filtered.map(r => {
+      const rl = String(r.result || "").trim().toLowerCase();
+      const normRes = rl === "reject" ? "Reject" : (rl === "hold" ? "Hold" : "Pass");
+      const selClass = normRes === "Reject" ? "res-select-reject" : (normRes === "Hold" ? "res-select-hold" : "res-select-pass");
+      return `
       <tr>
         <td>${esc(r.date)}</td><td>${esc(r.sheet)}</td><td>${esc(r.sn)}</td><td>${esc(r.product)}</td><td>${esc(r.lotType)}</td>
         <td>${esc(r.po)}</td><td><strong>${esc(r.lotId)}</strong></td><td>${esc(r.model)}</td><td>${esc(r.colour)}</td>
         <td>${esc(r.lotQty)}</td><td>${esc(r.lotBand)}</td><td>${esc(r.sampleQty)}</td><td>${esc(r.aesth)}</td><td>${esc(r.func)}</td>
         <td>${esc(r.defectDetails)}</td><td>${esc(r.remarks)}</td>
-        <td><span class="badge ${r.result.toLowerCase()==='reject'?'badge-reject':'badge-pass'}">${esc(r.result)}</span></td>
-        <td>${esc(r.line)}</td><td>${esc(r.floor)}</td><td>${esc(r.leader)}</td><td>${esc(r.inspector)}</td>
-      </tr>
-    `).join("") || `<tr><td colspan="21" style="text-align:center; padding:24px; color:var(--muted);">No PDI data loaded yet.</td></tr>`;
+        <td>
+          <select class="${selClass}" onchange="onLotResultChange('${r.lotUid}', this.value, false)">
+            <option value="Pass" ${normRes==="Pass"?"selected":""}>Pass</option>
+            <option value="Reject" ${normRes==="Reject"?"selected":""}>Reject</option>
+            <option value="Hold" ${normRes==="Hold"?"selected":""}>Hold</option>
+          </select>
+        </td>
+        <td><input type="text" value="${esc(r.line)}" placeholder="Line" onchange="onLotLineChange('${r.lotUid}', this.value)" style="width:55px;" /></td>
+        <td>${esc(r.floor)}</td><td>${esc(r.leader)}</td><td>${esc(r.inspector)}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="21" style="text-align:center; padding:24px; color:var(--muted);">No PDI data loaded yet.</td></tr>`;
   }
 
   function renderSavedTable() {
