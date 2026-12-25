@@ -3,17 +3,17 @@
   "processed_message_ids": [
     "<CAF0DwsqJVcpLd=-e9+ZUyWLR33ObgMvAwMv5ZERZOt+MKLxSGw@mail.gmail.com>",
     "<CAF0Dwsq-Dk=XQaG0fEHve1++Wzhg_KH0xakNgowDhkYRvuTe9A@mail.gmail.com>",
-    "<CAF0Dwsq+K-_y2AbZ0ZYCn3U3vr6H_EjCvZafQ64a9PLuDU52zw@mail.gmail.com>",
-    "<CAF0Dwsoj3krsCmDM4L9GYiwvAGNoSHi4+V6YhKQ-V3bXxVJ17Q@mail.gmail.com>",
-    "<CAF0DwspNRF5-e-eAbqqLfZrF2s5fv5WBdOGaGfugvds_3-w=5A@mail.gmail.com>",
-    "<CAF0DwsrwYNr+9wAqMRN9T7QRwG6GXzwaTZkZkzhj8TzRmRwrxA@mail.gmail.com>",
-    "<CAF0Dwsr3iWc7O7DyUsTcNKqTsHssGgmvGkFCyp_zf06bcCY=aA@mail.gmail.com>",
-    "<CAF0Dwsr53_S7HuAVrnBya-uWRVWyAA7NZYzPcoTeGj-3EfNf=g@mail.gmail.com>",
-    "<CAF0DwsrS88n2E3EeENHb1Z_ES7Ad=hTiQNJpNjT-R_ZCatHiUg@mail.gmail.com>",
-    "<CAF0Dwsr60XOzzrRtrC2x3o4D-mcLUXN3Ny_3o-FaXFMZOzFL-A@mail.gmail.com>",
-    "<CAF0DwsrE_zmOZSonrq+0Q=RLQGRTb8gcWdiCgN1=auXmSF4=rA@mail.gmail.com>",
     "<CAF0Dwsr4uieQ8+_SSm=F_2dEj5RgwysBGAQAk6c+ESkaNVk1ZA@mail.gmail.com>",
-    "<CAF0Dwsr9WgxTGG+DXLMV+ep8_s=QJZL8u+KG7+oVt=UWmgiRuQ@mail.gmail.com>"
+    "<CAF0DwsrE_zmOZSonrq+0Q=RLQGRTb8gcWdiCgN1=auXmSF4=rA@mail.gmail.com>",
+    "<CAF0DwsrS88n2E3EeENHb1Z_ES7Ad=hTiQNJpNjT-R_ZCatHiUg@mail.gmail.com>",
+    "<CAF0Dwsr9WgxTGG+DXLMV+ep8_s=QJZL8u+KG7+oVt=UWmgiRuQ@mail.gmail.com>",
+    "<CAF0Dwsr60XOzzrRtrC2x3o4D-mcLUXN3Ny_3o-FaXFMZOzFL-A@mail.gmail.com>",
+    "<CAF0DwspNRF5-e-eAbqqLfZrF2s5fv5WBdOGaGfugvds_3-w=5A@mail.gmail.com>",
+    "<CAF0Dwsr53_S7HuAVrnBya-uWRVWyAA7NZYzPcoTeGj-3EfNf=g@mail.gmail.com>",
+    "<CAF0Dwsr3iWc7O7DyUsTcNKqTsHssGgmvGkFCyp_zf06bcCY=aA@mail.gmail.com>",
+    "<CAF0Dwsq+K-_y2AbZ0ZYCn3U3vr6H_EjCvZafQ64a9PLuDU52zw@mail.gmail.com>",
+    "<CAF0DwsrwYNr+9wAqMRN9T7QRwG6GXzwaTZkZkzhj8TzRmRwrxA@mail.gmail.com>",
+    "<CAF0Dwsoj3krsCmDM4L9GYiwvAGNoSHi4+V6YhKQ-V3bXxVJ17Q@mail.gmail.com>"
   ],
   "processed_dates": [
     "02-Dec-2026",
@@ -37,7 +37,7 @@
     "23-Dec-2026",
     "24-Dec-2026"
   ],
-  "last_sync_at": "2026-12-24 20:44:04 UTC",
+  "last_sync_at": "2026-12-25 07:56:28 UTC",
   "lots": [
     {
       "source": "mail_auto",
